@@ -1,58 +1,46 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtemp } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import { boxClient } from './box.mjs'; import { makeBrain } from './brain.mjs'; import { store, night, guess, morning, learned } from './agent.mjs';
-import { createHash } from 'node:crypto'; const sha = (x) => createHash('sha1').update(x).digest('hex');
-const text = 'Ferry leaves pier 4 at 09:20.\nLunch at the blue house on Friday.\n';
-function fakeBox() {
-  const files = { 11: { name: 'Harbour.txt', parent: 'src', versions: [text] } }; let n = 100; const log = [];
-  const fetchFn = async (url, o = {}) => {
-    const p = url.replace('https://gw/', ''); log.push([o.method || 'GET', p]); let m;
-    if ((m = p.match(/^2\.0\/folders\/(\w+)\/items/))) return Response.json({ entries: Object.entries(files).filter(([, f]) => f.parent === m[1]).map(([id, f]) => ({ id, name: f.name, type: 'file', size: f.versions.at(-1).length, sha1: sha(f.versions.at(-1)) })) });
-    if ((m = p.match(/^2\.0\/files\/(\w+)\?fields=sha1/))) return Response.json({ sha1: sha(files[m[1]].versions.at(-1)) });
-    if ((m = p.match(/^2\.0\/files\/(\w+)\/content/))) return new Response(files[m[1]].versions.at(-1));
-    const keys = [...o.body.keys()]; assert.deepEqual(keys, ['attributes', 'file']); const a = JSON.parse(o.body.get('attributes')), t = await o.body.get('file').text();
-    if (p === 'upload/files/content') { files[++n] = { name: a.name, parent: a.parent.id, versions: [t] }; return Response.json({ entries: [{ id: String(n) }] }); }
-    if ((m = p.match(/^upload\/files\/(\w+)\/content/))) { files[m[1]].versions.push(t); return Response.json({ entries: [{ id: m[1] }] }); }
-    return new Response('', { status: 403 });
-  };
-  return { files, log, box: boxClient({ gateway: 'https://gw/', sourceFolder: 'src', copiesFolder: 'cop', fetchFn }) };
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createServer } from 'node:http'; import { mkdtemp, readFile } from 'node:fs/promises'; import { spawn } from 'node:child_process'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os';
+import { fresh, pick, sweep, use, view, wall } from './jobs.mjs'; import { boxClient } from './box.mjs'; import { makeBrain } from './brain.mjs'; import { samples } from '../samples.mjs';
+// A small stand-in for Box that behaves like the calls Amiss makes. It refuses anything else.
+function standIn() {
+  let n = 100, tick = 0; const at = Date.parse('2026-12-30T09:00:00Z'), all = new Map([['0', { id: '0', type: 'folder' }]]), log = [];
+  const put = (parent, name, type, text) => { for (const e of all.values()) if (e.parent === parent && e.name === name) return null; const id = String(++n), t = new Date(at + ++tick * 1000).toISOString(); const e = { id, parent, name, type, text, created_at: t, modified_at: t, ...(type === 'file' && { size: text.length, sha1: createHash('sha1').update(text).digest('hex') }) }; all.set(id, e); return e; };
+  const srv = createServer(async (q, r) => {
+    const u = new URL(q.url, 'http://x'), j = (c, o) => { r.writeHead(c, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); }, parts = []; for await (const c of q) parts.push(c); const raw = Buffer.concat(parts); let m; log.push(`${q.method} ${u.pathname}`);
+    if (u.pathname === '/list') return j(200, { connections: [{ provider: 'box', gateway_base_url: `http://127.0.0.1:${srv.address().port}/box` }] });
+    if (q.method === 'GET' && (m = u.pathname.match(/^\/box\/2\.0\/folders\/(\d+)\/items$/))) return all.has(m[1]) ? j(200, { entries: [...all.values()].filter((e) => e.parent === m[1]).map(({ text, ...e }) => e) }) : j(404, {});
+    if (q.method === 'GET' && (m = u.pathname.match(/^\/box\/2\.0\/files\/(\d+)\/content$/))) { r.end(all.get(m[1]).text); return; }
+    if (q.method === 'POST' && u.pathname === '/box/2.0/folders') { const b = JSON.parse(raw), e = put(b.parent.id, b.name, 'folder'); return e ? j(201, e) : j(409, {}); }
+    if (q.method === 'POST' && u.pathname === '/box/upload/files/content') { const f = await new Response(raw, { headers: { 'content-type': q.headers['content-type'] } }).formData(), k = [...f.keys()]; if (k[0] !== 'attributes') return j(400, {}); const a = JSON.parse(f.get('attributes')), e = put(a.parent.id, a.name, 'file', await f.get('file').text()); return e ? j(201, { entries: [e] }) : j(409, {}); }
+    j(405, {});
+  });
+  return { put, all, log, open: () => new Promise((k) => srv.listen(0, () => k(`http://127.0.0.1:${srv.address().port}`))), close: () => srv.close() };
 }
-const db = async () => store(join(await mkdtemp(join(tmpdir(), 'amiss-')), 'state.json'));
-test('a night: original untouched, forged copy lands only in the copies folder', async () => {
-  const { files, log, box } = fakeBox(), d = await db();
-  assert.deepEqual(await night({ box, db: d, seed: 1 }), { left: 'Harbour.txt', chosenBy: 'rules' });
-  assert.deepEqual(files[11].versions, [text]);
-  const copy = files[101]; assert.equal(copy.parent, 'cop'); assert.equal(copy.versions.length, 1); assert.notEqual(copy.versions[0], text); assert.equal(await box.sha1('11'), (await d.load()).pending.sha1);
-  assert(!log.some(([m, p]) => m !== 'GET' && p.includes('/11/')));
-  assert.match((await night({ box, db: d, seed: 2 })).skipped, /not answered/);
-});
-test('memory survives a restart; the answer is never sent early', async () => {
-  const { box } = fakeBox(), d = await db(); await night({ box, db: d, seed: 3 });
-  const s = await d.load(); assert(!('was' in morning(s)) && !('start' in morning(s)));
-  const { start, now } = s.pending; assert.equal(guess(s, start, start + now.length).result, 'caught'); await d.save(s);
-  const again = await d.load(); assert.equal(learned(again).nights, 1); assert.equal(learned(again).rows[0].caught, 1); assert.equal(again.pending, null);
-});
-test('two wrong guesses is a miss, and nonsense guesses cost nothing', async () => {
-  const { box } = fakeBox(), d = await db(); await night({ box, db: d, seed: 4 }); const s = await d.load();
-  for (const [a, b] of [[-1, 2], [0, 9999], [0, s.pending.forged.length], ['0', 3]]) assert(guess(s, a, b).error);
-  assert.equal(s.pending.tries, 2); assert.equal(guess(s, 0, 5).result, 'wrong'); assert.equal(guess(s, 0, 5).result, 'missed'); assert.equal(s.notebook.missed[s.nights[0].kind], 1);
-});
-test('same folder for source and copies is refused; Box errors are reported', async () => {
-  assert.throws(() => boxClient({ gateway: 'x', sourceFolder: 1, copiesFolder: '1' }));
-  const box = boxClient({ gateway: 'https://gw', sourceFolder: 1, copiesFolder: 2, fetchFn: async () => new Response('', { status: 403 }) });
-  await assert.rejects(night({ box, db: await db() }), /Box said 403/);
-});
-test('the model may choose, but code decides', async () => {
-  const run = async (idea) => { const { box } = fakeBox(), d = await db(); await night({ box, db: d, seed: 7, brain: async () => idea }); return (await d.load()).pending; };
-  const good = await run({ index: 0, now: '7', note: 'hm' }); assert.equal(good.proposed, true); assert.equal(good.now, '7'); assert.equal(good.note, 'hm');
-  for (const bad of [{ index: 0, now: 'rm -rf' }, { index: 0, now: '4' }, { index: 99, now: '7' }, null]) { const p = await run(bad); assert.equal(p.proposed, false); assert(p.ok); assert.equal(p.note, null); }
-  const { box } = fakeBox(); assert((await night({ box, db: await db(), brain: async () => { throw new Error('offline'); } })).left);
-});
-test('the model connector: tries free models only, skips a broken one, never sees a key', async () => {
-  const seen = []; const fetchFn = async (u, o = {}) => { assert(!Object.keys(o.headers || {}).some((k) => /auth/i.test(k)));
-    if (u.endsWith('/v1/models')) return Response.json({ data: [{ id: 'paid/x', context_length: 9e6 }, { id: 'a/broken:free', context_length: 9 }, { id: 'b/good:free', context_length: 5 }] });
-    assert(u.endsWith('/gw/v1/chat/completions')); const { model } = JSON.parse(o.body); seen.push(model);
-    return model.startsWith('a/') ? new Response('', { status: 429 }) : Response.json({ choices: [{ message: { content: 'Sure! {"index":0,"now":"5","note":"You never count piers."}' } }] }); };
-  const { box } = fakeBox(), d = await db();
-  const r = await night({ box, db: d, seed: 1, brain: makeBrain({ gateway: 'http://gw/gw/', fetchFn }) });
-  assert.deepEqual(seen, ['a/broken:free', 'b/good:free']); assert.equal(r.chosenBy, 'b/good:free'); const p = (await d.load()).pending; assert.equal(p.now, '5'); assert.equal(p.note, 'You never count piers.');
-});
+const memory = () => { let s = fresh(); return { load: async () => structuredClone(s), save: async (x) => { s = structuredClone(x); } }; };
+const at = new Date('2026-12-30T09:30:00Z'), now = wall('Africa/Lagos', at);
+test('a full round in Box: check, learn, fix, check again, and never touch your files', async () => {
+  const b = standIn(), root = await b.open(); try {
+    const J = b.put('0', 'Amiss jobs', 'folder').id; for (const s of samples) { const f = b.put(J, s.name, 'folder').id; for (const [k, v] of Object.entries(s.files)) b.put(f, k, 'file', v); }
+    const before = [...b.all.values()].filter((e) => e.type === 'file').map((e) => [e.id, e.sha1]), box = boxClient({ gateway: `${root}/box`, jobsFolder: J }), db = memory(), run = () => sweep({ box, db, at, zone: 'Africa/Lagos' });
+    assert.equal((await run()).checked.length, 3); let v = view(await db.load(), now); const st = () => Object.fromEntries(v.jobs.map((j) => [j.name, j.state]));
+    assert.deepEqual(st(), { 'Winter tea video': 'fixed', 'Design job application': 'missing', 'Bakery blog post': 'waiting' }); assert.equal(v.need, 2); assert.equal(v.jobs[0].due, '2027-01-01T18:00:00.000Z'); assert.deepEqual(v.forgets.map((f) => f.name).sort(), ['Adding a link', 'Tagging people']);
+    const files = b.all.size; assert.equal((await run()).checked.length, 0); assert.equal(b.all.size, files, 'nothing new, nothing written');
+    assert.equal(await use({ box, db, id: v.jobs[0].id }), true); assert.deepEqual((await run()).checked, ['Winter tea video']); v = view(await db.load(), now); assert.equal(st()['Winter tea video'], 'ready'); assert.equal(v.forgets.find((f) => f.name === 'Tagging people').times, 1);
+    v = view(await db.load(), new Date('2027-01-02T00:00:00Z')); assert.equal(st()['Winter tea video'], 'missing', 'the deadline passes without a new file');
+    for (const [id, sha] of before) assert.equal(createHash('sha1').update(b.all.get(id).text).digest('hex'), sha); assert(b.log.every((l) => /^(GET|POST) /.test(l)));
+  } finally { b.close(); } });
+test('"by Friday" stays the Friday it was written for', async () => { const b = standIn(), root = await b.open(); try { const J = b.put('0', 'J', 'folder').id, f = b.put(J, 'A', 'folder').id; b.put(f, 'brief.txt', 'file', 'Add #ad. Send it by Friday.'); b.put(f, 'x.txt', 'file', '#ad'); const db = memory(); await sweep({ box: boxClient({ gateway: `${root}/box`, jobsFolder: J }), db, at: new Date('2027-01-04T09:00:00Z') }); assert.equal(view(await db.load(), new Date('2027-01-04T09:00:00Z')).jobs[0].due.slice(0, 10), '2027-01-01'); } finally { b.close(); } });
+test('one broken job does not stop the others', async () => { const db = memory(), f = (id, name) => ({ id, name, sha1: id, created_at: '2026-12-30T00:00:00Z', modified_at: '2026-12-30T00:00:00Z' }); const e = console.error; console.error = () => {}; const r = await sweep({ db, at, box: { jobs: async () => [{ id: '1', name: 'bad' }, { id: '2', name: 'good' }], files: async (j) => { if (j === '1') throw new Error('x'); return [f('8', 'asked.txt'), f('9', 'my.txt')]; }, read: async () => 'Add #ad.', add: async () => '1' } }); console.error = e; assert.deepEqual(r, { checked: ['good'], failed: ['bad'] }); });
+test('picking files', () => { const f = (id, name, m) => ({ id, name, modified_at: m }); const p = pick([f('1', 'Brief.md', '1'), f('2', 'draft.txt', '2'), f('3', 'draft 2.txt', '3'), f('4', 'Amiss check 1.txt', '9')]); assert.equal(p.ask.id, '1'); assert.equal(p.work.id, '3'); });
+test('the model connector: free models only, moves on when one fails', async () => { const asked = []; const brain = makeBrain({ gateway: 'http://g', fetchFn: async (u, o) => { if (u.endsWith('/v1/models')) return Response.json({ data: [{ id: 'a/paid' }, { id: 'b:free', context_length: 9 }, { id: 'c:free', context_length: 1 }] }); const id = JSON.parse(o.body).model; asked.push(id); return id === 'b:free' ? new Response('', { status: 429 }) : Response.json({ choices: [{ message: { content: '```json\n{"items":[],"fixed":""}\n```' } }] }); } }); assert.deepEqual(await brain({ ask: 'a', work: 'b', open: [], missing: [] }), { items: [], fixed: '' }); assert.deepEqual(asked, ['b:free', 'c:free']); assert.equal(makeBrain({}), null); });
+test('first run, server and schedule together', async () => {
+  const b = standIn(), root = await b.open(), dir = await mkdtemp(`${tmpdir()}/amiss-`), port = 20000 + Math.floor(Math.random() * 20000), env = { ...process.env, GATEWAY_ROOT: root, CONFIG_FILE: `${dir}/c.json`, STATE_FILE: `${dir}/s.json`, PORT: port, ZONE: 'Africa/Lagos' }, cwd = new URL('..', import.meta.url).pathname;
+  const run = (f) => new Promise((k) => { const p = spawn('node', [f], { cwd, env }); let o = ''; p.stdout.on('data', (d) => o += d); p.stderr.on('data', (d) => o += d); p.on('close', (c) => k([c, o])); });
+  let srv; try {
+    for (let i = 0; i < 2; i++) { const [c, o] = await run('first-run.mjs'); assert.equal(c, 0, o); } assert.equal([...b.all.values()].filter((e) => e.type === 'file').length, 5);
+    const { ownerKey } = JSON.parse(await readFile(`${dir}/c.json`)); srv = spawn('node', ['server.mjs'], { cwd, env, stdio: 'ignore' });
+    const [c, o] = await run('sweep.mjs'); assert.equal(c, 0, o);
+    const go = async (p, body, cookie) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json' }), ...(cookie && { cookie: `amiss=${cookie}` }) }, body: body && JSON.stringify(body) }); return [r.status, await r.json()]; };
+    assert.equal((await go('/api/me'))[0], 401); assert.equal((await go('/api/me/look', {}))[0], 401); assert.equal((await go('/api/me/use', { id: '1' }, 'wrong'))[0], 401);
+    let [, me] = await go('/api/me', null, ownerKey); assert.equal(me.need, 2); [, me] = await go('/api/me/use', { id: me.jobs[0].id }, ownerKey); assert.equal(me.need, 1); assert.equal((await go('/api/me/use', { id: '__proto__' }, ownerKey))[0], 404);
+    const s = samples[0].files, [code, r] = await go('/api/check', { ask: s['asked.txt'], work: s['caption.txt'], now: '2026-12-30T10:00' }); assert.equal(code, 200); assert.equal(r.items[0].name, 'Tag @lumentea'); assert.equal((await go('/api/check', { ask: '', work: 'x' }))[0], 400); assert.equal((await go('/api/check', { ask: 'x'.repeat(7000), work: 'x' }))[0], 413); assert.equal((await go('/api/check', { ask: 'x', work: 'x'.repeat(40000) }))[0], 413);
+  } finally { srv?.kill(); b.close(); } });

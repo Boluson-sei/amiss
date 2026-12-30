@@ -1,5 +1,6 @@
+// Made-up jobs, so the page has something to show on day one.
 export const samples = [
-  { name: 'Harbour weekend', names: ['Ines', 'Tomas', 'Bram'], text: 'Saturday\nFerry leaves pier 4 at 09:20.\nTomas has the tickets.\nLunch at the blue house, table for 6.\nLeft at the lighthouse, 12 minutes on foot.\nInes brings the camera.\nBram brings nothing, as usual.\nLast ferry back on Sunday at 18:45.' },
-  { name: 'Plum cake', names: ['Odile', 'Marta'], text: 'Copied from Odile, 14 October.\nBeat 4 eggs until pale.\nHalve 9 plums, the purple ones.\nUse the brown tin, not the white one.\nMarta says turn it to the right halfway.\nBake 45 minutes.\nBest eaten on Monday.' },
-  { name: 'Garden log', names: ['Ines', 'Bram'], text: '3 March, sowed 24 peas by the north wall.\nBram stepped on 2 of them.\nGreen shoots by April.\nWhite flowers on 8 June.\nInes picked 11 pods on a Tuesday.\nWatered at 07:30, before the sun.\nRed beetles on the east side.' },
+  { name: 'Winter tea video', files: { 'asked.txt': 'Make a short video about our winter tea.\nKeep it under 45 seconds.\nTag @lumentea and add #ad.\nSay that it is caffeine free.\nSend it by Friday, 6pm.', 'caption.txt': 'Cold evening, warm mug. This winter tea is caffeine free, so I can drink it late and still sleep. #ad' } },
+  { name: 'Design job application', files: { 'asked.txt': 'Write a short cover note.\nNo more than 60 words.\nInclude a link to your portfolio.\nSay that you can start in February.\nSend it by 11 January.', 'cover note.txt': 'Hello Marlow Studio, I design calm, clear apps. Last year I redesigned a ferry booking screen and cut the steps from nine to four. I would love to do the same for you. I can start in February.' } },
+  { name: 'Bakery blog post', files: { 'asked.txt': 'Write about our plum cake.\nAt least 80 words.\nMention the Saturday market.\nUse the words "baked before sunrise".' } },
 ];

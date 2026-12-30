@@ -1,29 +1,26 @@
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { timingSafeEqual, createHash } from 'node:crypto';
-import { fresh, guess, learned, morning, night } from './agent/agent.mjs'; import { forge } from './engine/forge.mjs'; import { samples } from './samples.mjs'; import { box, brain, config, db, names } from './setup.mjs';
+import { check } from './check/check.mjs'; import { sweep, use, view, wall } from './agent/jobs.mjs'; import { box, brain, config, db, zone } from './setup.mjs';
 const KEY = config.ownerKey || '', REPO = /^https:\/\/github\.com\/[\w./-]+$/.test(config.repo || '') ? config.repo : 'https://github.com/Boluson-sei/amiss';
 const page = (await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('__REPO__', REPO);
-const sessions = new Map(), TTL = 2 * 3600e3;
 const h = (s) => createHash('sha256').update(s).digest(), same = (a, b) => timingSafeEqual(h(a), h(b));
 const owner = (req) => KEY.length >= 16 && same((req.headers.cookie || '').match(/(?:^|; )amiss=([^;]+)/)?.[1] || '', KEY);
-const body = async (req) => { let s = ''; for await (const c of req) { s += c; if (s.length > 2000) throw Object.assign(new Error('Too long.'), { code: 413 }); } return s ? JSON.parse(s) : {}; };
-let busy = false;
+const body = async (req) => { let s = ''; for await (const c of req) { s += c; if (s.length > 30000) throw Object.assign(new Error('Too long.'), { code: 413 }); } return s ? JSON.parse(s) : {}; };
+const bad = (m, code = 400) => Object.assign(new Error(m), { code });
+let running = null; const look = () => running ??= sweep({ box, db, zone, brain }).finally(() => { running = null; });
+// The public page may use the model a limited number of times a day. After that it uses the rules alone.
+let day = '', used = 0; const spare = () => { const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; } return used < 25 && ++used; };
+const mine = async () => ({ ...view(await db.load(), wall(zone)), box: !!box, brain: !!brain });
 const routes = {
-  'POST /api/sample/start': async () => {
-    const t = Date.now(); for (const [k, v] of sessions) if (t - v.t > TTL || sessions.size > 5000) sessions.delete(k);
-    const id = crypto.randomUUID(); sessions.set(id, { t, round: 0, s: fresh() }); return { id, file: samples[0].name, text: samples[0].text };
+  'POST /api/check': async (_, b) => {
+    const ask = String(b?.ask ?? '').trim(), work = String(b?.work ?? '').trim();
+    if (!ask) throw bad('Paste what they asked for first.'); if (!work) throw bad('Paste what you made first.'); if (ask.length > 6000 || work.length > 12000) throw bad('That is too long for this page.', 413);
+    const now = new Date(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(b.now) ? b.now.slice(0, 16) + ':00Z' : Date.now()); if (Number.isNaN(+now)) throw bad('That is not a time.');
+    return check({ ask, work, now, model: brain && (async (a) => (spare() ? brain(a) : null)) });
   },
-  'POST /api/sample/next': async (_, b) => { const x = session(b); x.round++; const f = samples[x.round % samples.length]; x.s.pending = null; return { file: f.name, text: f.text }; },
-  'POST /api/sample/sleep': async (_, b) => { const x = session(b), f = samples[x.round % samples.length]; if (!x.s.pending) x.s.pending = { ...forge([f], x.s.notebook, crypto.randomUUID()), at: new Date().toISOString(), tries: 2 }; return morning(x.s); },
-  'POST /api/sample/guess': async (_, b) => { const x = session(b), r = guess(x.s, b.a, b.b); return { ...r, learned: learned(x.s) }; },
-  'GET /api/me': async (req) => { need(req); const s = await db.load(); return { morning: morning(s), learned: learned(s), box: !!box, brain: !!brain }; },
-  'POST /api/me/guess': async (req, b) => {
-    need(req); const s = await db.load(), r = guess(s, b.a, b.b); await db.save(s);
-    if (r.proof) { try { r.untouched = !!box && (await box.sha1(r.proof.sourceId)) === r.proof.sha1; } catch { r.untouched = null; } delete r.proof; }
-    return { ...r, learned: learned(s) };
-  },
-  'POST /api/me/night': async (req) => { need(req); if (!box) throw Object.assign(new Error('Box is not connected yet.'), { code: 409 }); if (busy) throw Object.assign(new Error('Already busy.'), { code: 409 }); busy = true; try { return await night({ box, db, names, brain }); } finally { busy = false; } },
+  'GET /api/me': async (req) => { need(req); return mine(); },
+  'POST /api/me/look': async (req) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); await look(); return mine(); },
+  'POST /api/me/use': async (req, b) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); if (running) await running; if (!(await use({ box, db, id: String(b?.id) }))) throw bad('There is no fixed version for this job.', 404); await look(); return mine(); },
 };
-function session(b) { const x = sessions.get(b?.id); if (!x) throw Object.assign(new Error('This game has ended. Start again.'), { code: 404 }); x.t = Date.now(); return x; }
 function need(req) { if (!owner(req)) throw Object.assign(new Error('This page belongs to someone else.'), { code: 401 }); }
 export const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
