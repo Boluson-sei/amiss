@@ -63,4 +63,4 @@ export async function addJob({ box, name, ask }) {
   const id = await box.addFolder(clear); await box.add(id, 'asked.txt', ask); return { id: String(id) };
 }
 export async function startJob({ db, id, now, brain }) { const s = await db.load(); if (!Object.hasOwn(s.jobs, id) || !s.jobs[id].ask) return null; return start({ ask: s.jobs[id].ask, now, model: brain?.start }); }
-export async function saveDraft({ box, db, id, text, now }) { if (!Object.hasOwn((await db.load()).jobs, id)) return false; await box.add(id, `draft ${now.toISOString().slice(0, 23).replace(/[T:.]/g, '-')}.txt`, text); return true; }
+export async function saveDraft({ box, db, id, text, now }) { if (!Object.hasOwn((await db.load()).jobs, id)) return false; await box.add(id, `draft ${now.toISOString().slice(0, 19).replace(/[T:]/g, '-')} ${crypto.randomUUID().slice(0, 4)}.txt`, text); return true; }
