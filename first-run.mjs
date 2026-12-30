@@ -16,4 +16,4 @@ const zone = process.env.ZONE || config.zone || 'UTC'; new Intl.DateTimeFormat('
 const next = { ownerKey: config.ownerKey || randomBytes(18).toString('base64url'), repo: config.repo, zone, box: { gateway, jobsFolder }, brain: { model: config.brain?.model, gateway: pick('openrouter') } };
 await mkdir(dirname(configPath), { recursive: true }); await writeFile(configPath, JSON.stringify(next, null, 2), { mode: 0o600 });
 console.log(next.brain.gateway ? 'A model is connected.' : 'No OpenRouter connector found, so Amiss will use its rules only.');
-console.log(`Box is connected. Your private page: /me?key=${next.ownerKey}`);
+console.log(process.env.QUIET ? 'Box is connected.' : `Box is connected. Your private page: /me?key=${next.ownerKey}`);
