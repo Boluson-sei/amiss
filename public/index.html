@@ -31,9 +31,13 @@ main{flex:1;padding:36px clamp(20px,5vw,80px) 56px}
 .row{display:flex;flex-wrap:wrap;gap:24px}
 .box{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .box label{font-size:20px;font-weight:800}
-textarea{width:100%;font:600 18px/1.55 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:2px solid #8B88A8;border-radius:14px;padding:18px 20px;resize:vertical;min-height:234px}
+textarea,input{width:100%;font:600 18px/1.55 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:2px solid #8B88A8;border-radius:14px;padding:18px 20px;resize:vertical;min-height:234px}input{min-height:56px;padding:12px 20px}
+.form{max-width:720px;display:flex;flex-direction:column;gap:24px}.form .box{flex:none}
+.write{flex:1.3 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px}.write label{font-size:24px;font-weight:800;line-height:1.3}.write textarea{min-height:360px}
+.panel.live{gap:0}.panel.live ul{list-style:none;margin:12px 0 0;padding:0}.panel.live li{border-color:#DAD7E8}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
-#start .acts{margin-top:24px}
+#start .acts{margin-top:24px}#heroActs{margin-top:24px}
+a.go{display:inline-flex;align-items:center;text-decoration:none}
 .go{font:800 18px/1.2 Nunito,system-ui,sans-serif;color:#fff;background:var(--ink);border:0;border-radius:14px;padding:16px 28px;min-height:54px;cursor:pointer}
 .go:hover{background:#2E2A5E}.go:disabled{opacity:.6;cursor:default}
 .link{font:800 17px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:12px 0;min-height:44px;cursor:pointer}
@@ -44,9 +48,9 @@ textarea{width:100%;font:600 18px/1.55 Nunito,system-ui,sans-serif;color:var(--i
 .two{display:flex;flex-wrap:wrap;gap:32px 48px;align-items:flex-start}
 .list{flex:1.15 1 340px;min-width:0}.two h2{font-size:24px;font-weight:800;line-height:1.3}
 .list ul{list-style:none;margin:12px 0 0;padding:0}
-.list li{display:flex;gap:16px;padding:16px 0;border-top:2px solid var(--line)}
-.list li svg{flex:0 0 28px;height:28px}.list li div{min-width:0;overflow-wrap:anywhere}
-.list b{display:block;font-size:19px;font-weight:800;line-height:1.35}.list span{font-size:17px;line-height:1.45;color:var(--soft)}
+.list li,.live li{display:flex;gap:16px;padding:16px 0;border-top:2px solid var(--line)}
+.list li svg,.live li svg{flex:0 0 28px;height:28px}.list li div,.live li div{min-width:0;overflow-wrap:anywhere}
+.list b,.live b{display:block;font-size:19px;font-weight:800;line-height:1.35}.list span,.live span{font-size:17px;line-height:1.45;color:var(--soft)}
 .panel{flex:1 1 320px;min-width:0;background:var(--panel);border-radius:18px;padding:clamp(22px,2.6vw,32px);display:flex;flex-direction:column;gap:16px}
 .panel.ok{background:#DDF3E7}
 .text{font-size:19px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
@@ -72,7 +76,7 @@ footer{padding:0 clamp(20px,5vw,80px) 32px;font-size:16px;color:var(--soft)}
 <a class="brand" href="/"><svg aria-hidden="true" viewBox="6 8 52 47"><g fill="#1D1A3F"><circle cx="15.500" cy="17" r="7"/><circle cx="48.500" cy="17" r="7"/><path d="M7 54C7 26 16 13 32 13s25 13 25 41z"/></g><g fill="#fff"><circle cx="22" cy="32" r="8.500"/><circle cx="42" cy="32" r="8.500"/></g><g fill="#1D1A3F"><circle cx="23" cy="33" r="4.500"/><circle cx="41" cy="33" r="4.500"/></g><path d="M25.500 44.500q6.500 4.500 13 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Amiss</a>
 <nav><a href="/">Check</a><a href="/me">My jobs</a></nav>
 </header>
-<div class="hero"><div class="say"><h1 id="title" tabindex="-1">Check it before you send it</h1><p id="intro" aria-live="polite"></p></div>
+<div class="hero"><div class="say"><h1 id="title" tabindex="-1">Check it before you send it</h1><p id="intro" aria-live="polite"></p><div class="acts" id="heroActs" hidden></div></div>
 <svg id="pal" aria-hidden="true" viewBox="40 0 480 214"><path d="M150 54c-14-34 2-52 22-46s26 26 30 40zM410 54c14-34-2-52-22-46s-26 26-30 40z" fill="#1D1A3F"/><path d="M96 214C96 100 164 34 280 34s184 66 184 180z" fill="#1D1A3F"/><path d="M130 166c18-68 66-104 128-110" fill="none" stroke="#3B3773" stroke-width="12" stroke-linecap="round"/><g class="lid"><ellipse cx="216" cy="124" rx="44" ry="42" fill="#fff"/><circle class="eye" cx="204" cy="138" r="19" fill="#1D1A3F"/></g><g class="lid"><ellipse cx="344" cy="124" rx="44" ry="42" fill="#fff"/><circle class="eye" cx="332" cy="138" r="19" fill="#1D1A3F"/></g><path id="mouth" fill="#FF6B6B" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>
 </div></div></div>
 <main><div class="in">
@@ -83,7 +87,7 @@ Tag @lumentea and add #ad.
 Say that it is caffeine free.
 Send it by Friday, 6pm.</textarea></div>
 <div class="box"><label for="work">What you made</label><textarea id="work" maxlength="12000">Cold evening, warm mug. This winter tea is caffeine free, so I can drink it late and still sleep. #ad</textarea></div></div>
-<div class="acts"><button class="go">Check my work</button><span class="quiet" id="hint" role="status">This is an example. Replace it with your own.</span></div>
+<div class="acts"><button class="go">Check my work</button><button class="link" type="button" id="begin">No draft yet? Start it for me</button><span class="quiet" id="hint" role="status">This is an example. Replace it with your own.</span></div>
 <div class="why"><div><h2>Works while you're busy</h2>Save a new version in Box and Amiss checks it for you.</div><div><h2>Fixes the small things</h2>You get a corrected copy. Your own file is never changed.</div><div><h2>Learns what you forget</h2>The things you often miss get checked first.</div></div>
 </form>
 <section id="view"></section>
@@ -93,12 +97,17 @@ Send it by Friday, 6pm.</textarea></div>
 const $ = (s) => document.querySelector(s), view = $('#view'), form = $('#start');
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter((x) => x != null)); return n; };
 const MOUTH = { hello: 'M250 180q34 14 62-6q-8 24-32 24t-30-18z', oh: 'M266 184a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', happy: 'M222 170q58 18 116 0q-14 30-58 30t-58-30z' };
-const say = (title, intro, mood, focus) => { $('#title').textContent = title; $('#intro').textContent = intro; $('#mouth').setAttribute('d', MOUTH[mood]); document.querySelectorAll('.eye').forEach((e) => e.setAttribute('cy', mood === 'hello' ? 138 : 134)); document.title = `${title} | Amiss`; if (focus) { $('#title').focus({ preventScroll: true }); scrollTo(0, 0); } };
+const say = (title, intro, mood, focus) => { $('#heroActs').hidden = true; $('#title').textContent = title; $('#intro').textContent = intro; $('#mouth').setAttribute('d', MOUTH[mood]); document.querySelectorAll('.eye').forEach((e) => e.setAttribute('cy', mood === 'hello' ? 138 : 134)); document.title = `${title} | Amiss`; if (focus) { $('#title').focus({ preventScroll: true }); scrollTo(0, 0); } };
 const api = async (path, body) => { let r, o; try { r = await fetch(path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); o = await r.json(); } catch { throw new Error('I could not reach Amiss. Check your connection and try again.'); } if (!r.ok) throw Object.assign(new Error(o.error), { code: r.status }); return o; };
 const clock = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], num = (n) => NUM[n] || String(n), things = (n) => (n === 1 ? 'thing' : 'things');
-const ICON = { done: ['Done', '#0E7A4B', '<path d="M8 14.500l4 4 8-9"/>'], missing: ['Missing', '#C92A4B', '<path d="M9.500 9.500l9 9M18.500 9.500l-9 9"/>'], unsure: ['Look at this yourself', '#1D1A3F', '<path d="M10.500 11.300a3.600 3.600 0 1 1 5.200 3.200c-1.200.600-1.700 1.200-1.700 2.200M14 20.500v.010"/>'] };
+const ICON = { todo: ['To do', '#8B88A8', '<circle cx="14" cy="14" r="9.500" fill="#fff" stroke="#fff" stroke-width="3"/>'],  done: ['Done', '#0E7A4B', '<path d="M8 14.500l4 4 8-9"/>'], missing: ['Missing', '#C92A4B', '<path d="M9.500 9.500l9 9M18.500 9.500l-9 9"/>'], unsure: ['Look at this yourself', '#1D1A3F', '<path d="M10.500 11.300a3.600 3.600 0 1 1 5.200 3.200c-1.200.600-1.700 1.200-1.700 2.200M14 20.500v.010"/>'] };
 const icon = (k) => { const [label, fill, d] = ICON[k], t = document.createElement('template'); t.innerHTML = `<svg role="img" aria-label="${label}" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="${fill}"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`; return t.content.firstChild; };
+const rows = (items) => el('ul', {}, ...items.map((i) => el('li', {}, icon(i.status), el('div', {}, el('b', {}, i.name), i.why ? el('span', {}, i.why) : null))));
+const show = (...kids) => { view.replaceChildren(...kids); form.hidden = true; view.hidden = false; };
+const button = (text, act, cls = 'go') => el('button', { className: cls, type: 'button', onclick: act }, text);
+// Runs something slow from a button: it locks, says so, and gives the error back in plain words.
+const busy = (b, text, note, work) => async () => { const was = b.textContent; b.disabled = true; b.textContent = text; note.textContent = ''; try { await work(); } catch (x) { note.textContent = x.message; } b.disabled = false; b.textContent = was; };
 // Marks the words that were added.
 function marked(before, after) {
   const a = before.split(/\s+/), b = after.split(/(\s+)/), p = el('p', { className: 'text' }), w = b.filter((_, i) => i % 2 === 0);
@@ -120,30 +129,64 @@ function result({ items, fix, work, was, use, back, backLabel, edit, after }) {
   if (fix) { panel.append(el('h2', {}, 'Fixed for you'), marked(work, fix.text)); acts.append(el('button', { className: 'go', type: 'button', onclick: async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Checking it again'; try { await use(fix.text); } catch (x) { note.textContent = x.message; b.disabled = false; b.textContent = 'Use this version'; } } }, 'Use this version')); if (after) panel.append(el('p', { className: 'quiet' }, after)); }
   else { panel.append(el('h2', {}, ready ? 'Your final version' : 'What you made'), was ? marked(was, work) : el('p', { className: 'text' }, work)); acts.append(ready || !edit ? copy(work) : el('button', { className: 'go', type: 'button', onclick: edit }, 'Change my work')); }
   acts.append(el('button', { className: 'link', type: 'button', onclick: back }, backLabel)); panel.append(acts, note);
-  view.replaceChildren(el('div', { className: 'two' }, items.length ? el('section', { className: 'list' }, el('h2', {}, 'What they asked for'), el('ul', {}, ...items.map((i) => el('li', {}, icon(i.status), el('div', {}, el('b', {}, i.name), el('span', {}, i.why)))))) : null, panel)); form.hidden = true; view.hidden = false;
+  view.replaceChildren(el('div', { className: 'two' }, items.length ? el('section', { className: 'list' }, el('h2', {}, 'What they asked for'), rows(items)) : null, panel)); form.hidden = true; view.hidden = false;
 }
 function start(focus) { say('Check it before you send it', 'Give me what they asked for and what you made. I will tell you what is missing, and fix the small things.', 'hello', focus); view.hidden = true; form.hidden = false; }
-async function run(ask, work, was) { const r = await api('/api/check', { ask, work, now: clock() }); result({ ...r, work, was, use: async (t) => { $('#work').value = t; await run(ask, t, work); }, edit: () => { start(true); $('#work').focus(); }, back: () => { $('#ask').value = $('#work').value = ''; $('#hint').textContent = ''; start(true); $('#ask').focus(); }, backLabel: 'Check something else' }); }
+async function run(ask, work, was) { const r = await api('/api/check', { ask, work, now: clock() }); result({ ...r, work, was, use: async (t) => { $('#work').value = t; await run(ask, t, work); }, edit: () => write({ ask, text: work, by: 'none', saveLabel: 'Check my work', save: async (t) => { $('#work').value = t; await run(ask, t); }, back: () => start(true), backLabel: 'Back' }), back: () => { $('#ask').value = $('#work').value = ''; $('#hint').textContent = ''; start(true); $('#ask').focus(); }, backLabel: 'Check something else' }); }
+// The writing page: the list on the right ticks off while you type, using the same checks as the server.
+let checker = null;
+async function write({ ask, text, by, askedAt, save, saveLabel, hint, back, backLabel }) {
+  checker ??= await import('/check.mjs');
+  say(by === 'none' ? 'Over to you' : 'Here is a start', by === 'none' ? 'Write it here. The list ticks off as you go.' : by === 'model' ? 'I wrote the parts they asked for. Fill in the parts in [brackets], because I don\'t make up facts.' : 'I put in what they asked for. Fill in the parts in [brackets] with your own words.', 'happy', true);
+  const area = el('textarea', { id: 'draft', value: text, maxLength: 12000 }), live = el('div', { ariaLive: 'off' }), note = el('span', { className: 'err', role: 'status' }), go = button(saveLabel); let turn = 0;
+  const tick = async () => { const mine = ++turn, now = new Date(clock() + ':00Z'), r = await checker.check({ ask, work: area.value, now, askedAt: askedAt ? new Date(askedAt) : now }); if (mine === turn) live.replaceChildren(rows(r.items.map((i) => (i.status === 'missing' ? { ...i, status: 'todo' } : i.status === 'unsure' && /word for word/.test(i.why) ? { ...i, status: 'todo', why: 'Not in your text yet, word for word.' } : i)))); };
+  area.oninput = tick; go.onclick = busy(go, 'Checking', note, async () => { if (!area.value.trim()) throw new Error('Write something first.'); await save(area.value.trim()); });
+  show(el('div', { className: 'two' }, el('section', { className: 'write' }, el('label', { htmlFor: 'draft' }, 'Your draft'), area, el('div', { className: 'acts' }, go, button(backLabel, back, 'link')), hint ? el('span', { className: 'quiet' }, hint) : null, note), el('section', { className: 'panel live' }, el('h2', {}, 'Ticks off as you type'), live))); await tick(); if (by === 'none') area.focus();
+}
+const begin = $('#begin'); begin.onclick = async () => { const ask = $('#ask').value.trim(), hint = $('#hint'), note = { set textContent(t) { hint.className = t ? 'err' : 'quiet'; hint.textContent = t; } }; await busy(begin, 'Writing', note, async () => { const d = await api('/api/start', { ask, now: clock() }); await write({ ask, text: d.text, by: d.by, saveLabel: 'Check my work', save: async (t) => { $('#work').value = t; await run(ask, t); }, back: () => start(true), backLabel: 'Back' }); })(); };
 form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector('.go'), hint = $('#hint'); b.disabled = true; b.textContent = 'Checking'; hint.className = 'quiet'; hint.textContent = ''; try { await run($('#ask').value.trim(), $('#work').value.trim()); } catch (x) { hint.className = 'err'; hint.textContent = x.message; } b.disabled = false; b.textContent = 'Check my work'; };
 form.oninput = () => { $('#hint').textContent = ''; };
 // Times arrive as the owner's own clock, written as if it were UTC.
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const hour = (d) => `${d.getUTCHours() % 12 || 12}${d.getUTCMinutes() ? ':' + String(d.getUTCMinutes()).padStart(2, '0') : ''}${d.getUTCHours() < 12 ? 'am' : 'pm'}`;
 const when = (iso, now, time = true) => { if (!iso) return 'No date'; const d = new Date(iso), day = (x) => Math.floor(x / 864e5), gap = day(d) - day(new Date(now)); const name = gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap > 1 && gap < 7 ? DAY[d.getUTCDay()] : `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; return time && !(d.getUTCHours() === 23 && d.getUTCMinutes() === 59) ? `${name}, ${hour(d)}` : name; };
-const STATE = { fixed: (j) => ['bad', `${j.missing} missing, fix is ready`], missing: (j) => ['bad', `${j.missing} missing, needs you`], look: (j) => ['bad', `${j.unsure} to look at`], ready: () => ['good', 'Ready to send'], waiting: () => ['wait', 'Waiting for your draft'], 'no-request': () => ['wait', 'Add what they asked for'] };
+const STATE = { fixed: (j) => ['bad', `${j.missing} missing, fix is ready`], missing: (j) => ['bad', `${j.missing} missing, needs you`], look: (j) => ['bad', `${j.unsure} to look at`], ready: () => ['good', 'Ready to send'], waiting: () => ['wait', 'No draft yet'], 'no-request': () => ['wait', 'Add what they asked for'] };
 let me = null;
 function jobs(focus) {
-  const mine = !me.example; form.hidden = true; view.hidden = false; const open = (j) => ['fixed', 'missing', 'look', 'ready'].includes(j.state);
-  say(!me.jobs.length ? 'No jobs yet' : me.need ? `${me.need} ${me.need === 1 ? 'job needs' : 'jobs need'} you` : 'Nothing needs you', !mine ? 'These are example jobs, so you can look around. Yours would come from your own Box folder.' : me.jobs.length ? `I last looked in your Box folder ${when(me.looked, me.now).replace(/^(Today|Tomorrow), /, 'today at ')}.` : 'Add a folder inside "Amiss jobs" in Box. Put what they asked for in asked.txt, and your draft beside it.', me.need ? 'oh' : 'happy', focus);
+  const mine = !me.example; form.hidden = true; view.hidden = false; const open = (j) => j.state !== 'no-request';
+  say(!me.jobs.length ? 'No jobs yet' : me.need ? `${me.need} ${me.need === 1 ? 'job needs' : 'jobs need'} you` : 'Nothing needs you', !mine ? 'These are example jobs, so you can look around. Yours would come from your own Box folder.' : me.jobs.length ? `I last looked in your Box folder ${when(me.looked, me.now).replace(/^(Today|Tomorrow), /, 'today at ')}.` : 'Add your first one. Paste what they asked for and I will turn it into a list.', me.need ? 'oh' : 'happy', focus);
   const note = el('span', { className: 'err', role: 'status' }), left = el('section', { className: 'wrap' });
-  if (me.jobs.length) left.append(el('table', {}, el('thead', {}, el('tr', {}, ...['Job', 'Due', 'Status'].map((t) => el('th', { scope: 'col' }, t)))), el('tbody', {}, ...me.jobs.map((j) => { const [c, t] = STATE[j.state](j); return el('tr', {}, el('th', { scope: 'row' }, open(j) ? el('a', { href: `#${j.id}` }, j.name) : j.name), el('td', {}, when(j.due, me.now)), el('td', { className: c }, t)); }))));
-  if (mine) left.append(el('div', { className: 'acts under' }, el('button', { className: 'go', type: 'button', onclick: async (e) => { e.target.disabled = true; e.target.textContent = 'Looking'; try { me = await api('/api/me/look', {}); jobs(); } catch (x) { note.textContent = x.message; e.target.disabled = false; e.target.textContent = 'Look in Box now'; } } }, 'Look in Box now'), note));
+  if (me.jobs.length) left.append(el('table', {}, el('thead', {}, el('tr', {}, ...['Job', 'Due', 'Status'].map((t) => el('th', { scope: 'col' }, t)))), el('tbody', {}, ...me.jobs.map((j) => { const [c, t] = STATE[j.state](j); return el('tr', {}, el('th', { scope: 'row' }, open(j) ? el('a', { href: `#${j.id}` }, j.name) : j.name), el('td', {}, when(j.due, me.now)), el('td', { className: c }, j.state === 'waiting' ? el('a', { href: `#${j.id}` }, 'Start it for me') : t)); }))));
+  const look = button('Look in Box now', null, 'link'); look.onclick = busy(look, 'Looking', note, async () => { me = await api('/api/me/look', {}); jobs(); });
+  $('#heroActs').replaceChildren(button('Add a job', () => { location.hash = 'add'; }), ...(mine ? [look, note] : [])); $('#heroActs').hidden = false;
   view.replaceChildren(el('div', { className: 'two' }, left, me.forgets.length ? el('section', { className: 'panel often' }, el('h2', {}, 'What you often forget'), el('p', { className: 'quiet' }, 'I check these first now.'), el('ol', {}, ...me.forgets.map((f) => el('li', {}, el('b', {}, f.name), el('span', {}, `${f.times} ${f.times === 1 ? 'time' : 'times'}`))))) : null));
 }
+const settle = (j, r, text) => { const n = (k) => r.items.filter((i) => i.status === k).length; Object.assign(j, r, { was: null, work: text, missing: n('missing'), unsure: n('unsure') }); j.state = j.missing ? (r.fix && !r.fix.left ? 'fixed' : 'missing') : j.unsure ? 'look' : 'ready'; me.need = me.jobs.filter((x) => ['fixed', 'missing', 'look'].includes(x.state)).length; };
+const home = () => { location.hash = ''; }, open = (id) => { if (location.hash === `#${id}`) route(true); else location.hash = id; };
+function add() {
+  say('Add a job', 'Paste what they asked for. I will turn it into a list and find the due date.', 'hello', true);
+  const ask = el('textarea', { id: 'new-ask', maxLength: 6000 }), name = el('input', { id: 'new-name', maxLength: 80, autocomplete: 'off' }), note = el('span', { className: 'err', role: 'status' }), go = el('button', { className: 'go' }, 'Add this job');
+  const f = el('form', { className: 'form' }, el('div', { className: 'box' }, el('label', { htmlFor: 'new-ask' }, 'What they asked for'), ask), el('div', { className: 'box' }, el('label', { htmlFor: 'new-name' }, 'Name this job'), name), el('div', { className: 'acts' }, go, button('Back to my jobs', home, 'link')), me.example ? el('span', { className: 'quiet' }, 'This is the example page, so the job stays in this tab only.') : null, note);
+  f.onsubmit = (e) => { e.preventDefault(); busy(go, 'Adding', note, async () => {
+    const a = ask.value.trim(); if (!a) throw new Error('Paste what they asked for first.');
+    if (!me.example) { me = await api('/api/me/add', { name: name.value, ask: a }); return open(me.added); }
+    checker ??= await import('/check.mjs'); const now = new Date(clock() + ':00Z'), items = checker.list(a, now), id = `job-${Date.now()}`; me.jobs.unshift({ id, name: name.value.trim() || a.split('\n')[0].slice(0, 50), ask: a, items, due: items.find((i) => i.when)?.when || null, state: 'waiting', missing: 0, unsure: 0, work: '', fix: null }); open(id);
+  })(); };
+  show(f); ask.focus();
+}
+function todo(j) {
+  const n = j.items.length, note = el('span', { className: 'err', role: 'status' }), go = button('Start it for me');
+  say(n ? `${n} ${things(n)} to do` : 'No clear list here', `${j.name}${j.due ? `, due ${when(j.due, me.now).replace(/^(Today|Tomorrow)/, (x) => x.toLowerCase())}` : ''}.${n ? '' : ' I could not find anything to tick off in that request.'}${me.example ? '' : ' It is saved in your Box folder.'}`, 'hello', true);
+  const pen = (text, by) => write({ ask: j.ask, askedAt: j.askedAt, text, by, saveLabel: 'Save and check', hint: me.example ? null : 'It goes into Box as a new file.', back: () => route(true), backLabel: 'Back to the list', save: async (t) => { if (me.example) settle(j, await api('/api/check', { ask: j.ask, work: t, now: clock() }), t); else me = await api('/api/me/draft', { id: j.id, text: t }); route(true); } });
+  go.onclick = busy(go, 'Writing', note, async () => { const d = await api(me.example ? '/api/start' : '/api/me/start', me.example ? { ask: j.ask, now: clock() } : { id: j.id }); await pen(d.text, d.by); });
+  show(el('div', { className: 'two' }, n ? el('section', { className: 'list' }, el('h2', {}, 'What they asked for'), rows(j.items)) : null, el('section', { className: 'panel' }, el('h2', {}, 'Need a start?'), el('p', { className: 'text' }, 'I can write a first draft that covers this list. Where I don\'t know a fact, I leave a gap for you.'), el('div', { className: 'acts' }, go, button("I'll write it myself", () => pen('', 'none'), 'link'), button('Back to my jobs', home, 'link')), note)));
+}
 function route(focus) {
-  const j = me.jobs.find((x) => `#${x.id}` === location.hash); if (!j || !j.items.length || ['waiting', 'no-request'].includes(j.state)) return jobs(focus);
-  result({ ...j, was: j.was, after: me.example ? null : 'This is saved in Box as a new file. Yours stays as it is.', backLabel: 'Back to my jobs', back: () => { location.hash = ''; }, use: async (t) => {
-    if (me.example) { const r = await api('/api/check', { ask: j.ask, work: t, now: clock() }), miss = r.items.filter((i) => i.status === 'missing').length, unsure = r.items.filter((i) => i.status === 'unsure').length; Object.assign(j, r, { was: j.work, work: t, missing: miss, unsure, state: miss ? 'missing' : unsure ? 'look' : 'ready' }); me.need = me.jobs.filter((x) => ['fixed', 'missing', 'look'].includes(x.state)).length; }
+  if (location.hash === '#add') return add();
+  const j = me.jobs.find((x) => `#${x.id}` === location.hash); if (!j || j.state === 'no-request') return jobs(focus);
+  if (j.state === 'waiting') return todo(j);
+  result({ ...j, was: j.was, after: me.example ? null : 'This is saved in Box as a new file. Yours stays as it is.', backLabel: 'Back to my jobs', back: home, edit: () => write({ ask: j.ask, askedAt: j.askedAt, text: j.work, by: 'none', saveLabel: 'Save and check', hint: me.example ? null : 'It goes into Box as a new file.', back: () => route(true), backLabel: 'Back', save: async (t) => { if (me.example) settle(j, await api('/api/check', { ask: j.ask, work: t, now: clock() }), t); else me = await api('/api/me/draft', { id: j.id, text: t }); route(true); } }), use: async (t) => {
+    if (me.example) { const old = j.work; settle(j, await api('/api/check', { ask: j.ask, work: t, now: clock() }), t); j.was = old; }
     else { const old = j.work; me = await api('/api/me/use', { id: j.id }); const n = me.jobs.find((x) => x.id === j.id); if (n) n.was = old; }
     route(true); } });
 }

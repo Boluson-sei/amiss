@@ -7,7 +7,7 @@ export function makeBrain({ gateway, model, fetchFn = fetch }) {
     if (model) return [model];
     const r = await fetchFn(`${base}/v1/models`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`Model list said ${r.status}`);
     const free = (await r.json()).data.filter((m) => /:free$/.test(m.id) && (m.architecture?.output_modalities ?? ['text']).includes('text'));
-    return free.sort((a, b) => (b.context_length || 0) - (a.context_length || 0)).slice(0, 3).map((m) => m.id);
+    return free.sort((a, b) => (b.context_length || 0) - (a.context_length || 0)).slice(0, 3).map((m) => m.id).concat('openrouter/free');
   };
   const talk = async (system, user, read) => {
     let last;

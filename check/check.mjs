@@ -52,7 +52,7 @@ export function rules(ask, now) {
 export function test(r, work, now) {
   const w = clean(work), yes = (why) => ({ status: 'done', why }), no = (why) => ({ status: 'missing', why });
   if (r.kind === 'tag' || r.kind === 'hashtag') return new RegExp(`(?<![\\p{L}\\p{N}_])${r.need}(?![\\p{L}\\p{N}_])`, 'iu').test(work) ? yes('It is in your text.') : no('It is not in your text.');
-  if (r.kind === 'length') { const n = r.unit === 'words' ? words(work) : r.unit === 'characters' ? [...work.trim()].length : Math.ceil(words(work) / WPS), ok = n >= r.lo && n <= r.hi; const what = r.unit === 'seconds' ? `About ${n} seconds when read aloud.` : `You have ${n} ${r.unit}.`; return ok ? yes(what) : no(what); }
+  if (r.kind === 'length') { const n = r.unit === 'words' ? words(work) : r.unit === 'characters' ? [...work.trim()].length : Math.ceil(words(work) / WPS), ok = n >= r.lo && n <= r.hi; const what = r.unit === 'seconds' ? `About ${n} second${n === 1 ? '' : 's'} when read aloud.` : `You have ${n} ${r.unit}.`; return ok ? yes(what) : no(what); }
   if (r.kind === 'deadline') { const ms = r.when - now; return ms > 0 ? yes(`You have ${left(ms)} left.`) : no('This time has passed.'); }
   if (r.kind === 'wording') return w.includes(clean(r.need)) ? yes('Those exact words are there.') : no('Those exact words are not there.');
   if (r.kind === 'link') { const m = work.match(/https?:\/\/[^\s)>\]]+|\b[\w-]+\.(?:com|org|net|io|app|dev|co|xyz|me)\b(?:\/\S*)?/i); return m ? yes(`Found ${m[0].slice(0, 60)}`) : no('There is no link in your text.'); }
