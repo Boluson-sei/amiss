@@ -1,0 +1,1 @@
+{ "name": "amiss", "version": "1.0.0", "private": true, "type": "module", "license": "MIT", "engines": { "node": ">=20" }, "scripts": { "start": "node server.mjs", "night": "node night.mjs", "test": "node --test engine/test.mjs agent/test.mjs" } }

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amiss: something changed while you slept</title>
+<meta name="description" content="A personal agent that sneaks into your files at night, changes one thing in a copy, and learns what you miss.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFB820'/%3E%3Cpath d='M8 64C8 30 18 16 32 16s24 14 24 48z' fill='%231D1A3F'/%3E%3Cellipse cx='23' cy='36' rx='8' ry='9' fill='%23fff'/%3E%3Cellipse cx='41' cy='36' rx='8' ry='9' fill='%23fff'/%3E%3Ccircle cx='25' cy='38' r='4' fill='%231D1A3F'/%3E%3Ccircle cx='43' cy='38' r='4' fill='%231D1A3F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{--sun:#FFB820;--ink:#1D1A3F;--shine:#3B3773;--paper:#fff;--red:#C92A4B}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--sun);color:var(--ink);font:700 21px/1.45 Nunito,system-ui,sans-serif;padding:20px clamp(20px,5vw,72px) 48px;overflow-x:hidden}
+body.night{--sun:#141131;--shine:#37336B;--paper:#37336B;color:#fff}
+body.night .skin{fill:#26225A}
+.wrap{max-width:1240px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.brand,h1{font-family:'Bagel Fat One',Nunito,sans-serif;font-weight:400}
+.brand{font-size:32px;color:inherit;text-decoration:none}
+#clock{font-weight:800;font-size:17px}
+main{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:24px 56px;padding-top:20px}
+.say{flex:1 1 320px;max-width:480px;min-width:0;padding-top:clamp(0px,8vw,104px)}
+h1{margin:0 0 18px;font-size:clamp(52px,7vw,94px);line-height:.95;outline:none}
+#text{margin:0;max-width:410px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding-top:22px}
+.go{font:800 19px/1.2 Nunito,sans-serif;color:#fff;background:var(--ink);border:0;border-radius:20px;padding:16px 28px;min-height:54px;cursor:pointer}
+.night .go{color:var(--ink);background:#FFB820}
+.go:disabled{opacity:.55;cursor:default}
+.acts a{color:inherit;font-size:18px;font-weight:800;padding:12px 0}
+.beast{position:relative;flex:0 1 580px;min-width:0;width:100%}
+.body{position:absolute;left:0;top:0;width:100%;height:auto}
+.gap{aspect-ratio:560/204}
+.sheet{position:relative;background:var(--paper);border-radius:26px;padding:clamp(28px,3.2vw,40px) clamp(22px,3.4vw,44px);min-height:280px}
+.paws{position:absolute;left:0;top:-26px;width:100%;height:62px;pointer-events:none}
+.skin{fill:#1D1A3F}
+h2{margin:0;padding:10px 0;font-size:clamp(22px,2.2vw,28px);line-height:1.2;overflow-wrap:anywhere}
+.line{display:flex;flex-wrap:wrap;column-gap:.28em;min-height:34px;align-items:center;font-size:clamp(18px,1.6vw,21px)}
+.w{font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:3px 1px;text-align:left;overflow-wrap:anywhere;min-width:0}
+button.w{cursor:pointer}
+button.w:hover{background:#FFE3A3}
+.w.real{text-decoration:line-through}
+.w.lie{background:var(--red);color:#fff;padding:3px 10px}
+:focus-visible{outline:4px solid #2F6BFF;outline-offset:3px}
+.habit{padding-top:14px;font-size:18px}
+.habit div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:800}
+.habit div span:first-child{text-transform:capitalize}
+.bar{height:14px;border-radius:7px;background:#E6E4F2;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar.low i{background:var(--red)}
+.habit p{margin:0;font-size:17px;color:#4A466F}
+.night .sheet>*:not(svg){visibility:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="/">Amiss</a><div id="clock"></div></header>
+<main>
+<section class="say"><h1 id="title" tabindex="-1">I mess with your files</h1><p id="text" aria-live="polite">Waking up…</p><div class="acts" id="acts"></div></section>
+<section class="beast" aria-label="The file">
+<svg class="body" viewBox="0 0 560 300" aria-hidden="true">
+<path class="skin" d="M150 54c-14-34 2-52 22-46s26 26 30 40zM410 54c14-34-2-52-22-46s-26 26-30 40z"/>
+<path class="skin" d="M92 300C84 130 150 34 280 34s196 96 188 266z"/>
+<path d="M130 170c18-70 66-108 128-114" fill="none" style="stroke:var(--shine)" stroke-width="12" stroke-linecap="round"/>
+<ellipse class="lid" cx="216" cy="124" rx="44" ry="42" fill="#fff"/><ellipse class="lid" cx="344" cy="124" rx="44" ry="42" fill="#fff"/>
+<g id="eyes"><circle cx="216" cy="124" r="19" fill="#1D1A3F"/><circle cx="344" cy="124" r="19" fill="#1D1A3F"/><circle cx="223" cy="117" r="6" fill="#fff"/><circle cx="351" cy="117" r="6" fill="#fff"/></g>
+<path id="mouth" fill="#FF6B6B" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+</svg>
+<div class="gap"></div>
+<div class="sheet"><svg class="paws" viewBox="0 0 560 70" preserveAspectRatio="none" aria-hidden="true"><path class="skin" d="M34 0h84c10 0 14 8 14 18v22c0 22-26 22-26 2 0 28-28 28-28 0 0 26-28 24-28-2 0 18-26 16-26-6V18C24 6 26 0 34 0z"/><path class="skin" d="M442 0h84c8 0 10 6 10 18v16c0 22-26 24-26 6 0 26-28 28-28 2 0 28-28 28-28 0 0 20-26 20-26-2V18c0-10 4-18 14-18z"/></svg><div id="sheet"></div></div>
+</section>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), REPO = '__REPO__', mine = location.pathname === '/me';
+const MOUTH = { smirk: 'M250 184q34 14 62-6q-8 24-32 24t-30-18z', oh: 'M266 184a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', grin: 'M218 170q62 20 124 0q-14 32-62 32t-62-32z' };
+const LID = { smirk: 42, oh: 48, grin: 42, smug: 22, sly: 34 };
+const TEASE = { time: 'You trust any clock.', number: 'You never count.', colour: 'You never look at colours.', name: 'You mix up your people.', month: 'Months blur together, do they?', day: 'You lose track of days.', direction: 'I hope you own a map.' };
+const PLURAL = { time: 'times', number: 'numbers', colour: 'colours', name: 'names', month: 'months', day: 'days', direction: 'directions' };
+let id = null, still = false, busy = false;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, data) {
+  const r = await fetch(path, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, ...data }) } : {});
+  const o = await r.json().catch(() => ({ error: 'I could not reach my computer. Try again.' }));
+  if (!r.ok) throw Object.assign(new Error(o.error), { status: r.status }); return o;
+}
+function face(m, lid = m) { $('mouth').setAttribute('d', MOUTH[m]); document.querySelectorAll('.lid').forEach((e) => e.setAttribute('ry', LID[lid])); still = lid === 'smug'; if (still) $('eyes').removeAttribute('transform'); }
+function say(title, text, acts = [], clock = '') {
+  $('title').textContent = title; $('text').textContent = text; $('clock').textContent = clock; $('acts').replaceChildren();
+  for (const [label, fn] of acts) { if (typeof fn === 'string') { const a = el('a', '', label); a.href = fn; $('acts').append(a); continue; }
+    const b = el('button', 'go', label); b.onclick = async () => { if (busy) return; busy = true; b.disabled = true; try { await fn(); } catch (e) { oops(e); } finally { busy = false; b.disabled = false; } }; $('acts').append(b); }
+}
+function oops(e) { document.body.classList.remove('night'); $('text').textContent = e.message; if (e.status === 404) say('Start again', e.message, [['Play from the start', hello]]); else if (!$('acts').children.length && !$('sheet').querySelector('button')) say('I tripped', e.message, [['Try again', mine ? me : sleep]]); }
+function file(name, text, { pick, lie } = {}) {
+  const box = $('sheet'); box.replaceChildren(el('h2', '', name)); let at = 0;
+  for (const row of text.split('\n')) {
+    const line = el('div', 'line');
+    for (const m of row.matchAll(/\S+/g)) { const a = at + m.index, b = a + m[0].length, w = el(pick ? 'button' : 'span', 'w', m[0]); if (pick) { w.type = 'button'; w.onclick = () => pick(a, b, w); } if (lie && a < lie[1] && b > lie[0]) w.classList.add('lie'); line.append(w); }
+    box.append(line); at += row.length + 1;
+  }
+}
+const read = (f) => { document.body.classList.remove('night'); face('smirk'); file(f.file, f.text); };
+async function hello() {
+  const f = await api('/api/sample/start', {}); id = f.id; read(f);
+  say('I mess with your files', 'Every night I sneak into a Box folder and change one thing in a copy. Read this sample note, then go to sleep.', [['Go to sleep', sleep], ...(REPO ? [['Give me your own folder', REPO + '#run-your-own']] : [])]);
+}
+async function sleep() {
+  document.body.classList.add('night'); face('smirk', 'sly'); say('Shh', 'I am choosing which word to change.', [], '03:12');
+  const [f] = await Promise.all([api('/api/sample/sleep', {}), new Promise((r) => setTimeout(r, 2200))]);
+  document.body.classList.remove('night'); dawn(f); $('title').focus();
+}
+function dawn(f) {
+  face('smirk'); say('I changed one word', f.tries < 2 ? 'One guess left. Tap the lie.' : 'I did it while you were asleep. Tap the lie, if you can find it.', [], mine ? new Date(f.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : '07:41');
+  file(f.file, f.text, { pick: async (a, b, w) => {
+    if (busy) return; busy = true;
+    try {
+      const r = await api(mine ? '/api/me/guess' : '/api/sample/guess', { a, b });
+      if (r.error) $('text').textContent = r.error;
+      else if (r.result === 'wrong') { w.classList.add('real'); w.disabled = true; $('text').textContent = 'Nope, that one is real. One guess left.'; }
+      else over(f, r);
+    } catch (e) { oops(e); } finally { busy = false; }
+  } });
+}
+function over(f, r) {
+  const won = r.result === 'caught'; face(won ? 'oh' : 'grin', won ? 'oh' : 'smug'); file(f.file, f.text, { lie: [r.start, r.end] });
+  const proof = r.untouched === true ? ' Box confirms your original has not changed.' : r.untouched === false ? ' Your original has been edited since I read it, but not by me.' : '';
+  say(won ? 'Caught me' : 'Too slow', `Your file says ${r.was}. I wrote ${r.now}. ${won ? 'I will be sneakier next time.' : TEASE[r.kind]}${proof}${r.note ? ` My plan was: “${r.note}”` : ''}`, [['See what I know about you', async () => book(r.learned)]]); $('title').focus();
+}
+function book(l) {
+  document.body.classList.remove('night'); face('grin'); const box = $('sheet'); box.replaceChildren(el('h2', '', "What I've learned about you"));
+  for (const h of l.rows) { const d = el('div', 'habit'), t = el('div'), bar = el('div', 'bar'), i = el('i'), low = h.caught / h.seen < 0.5; t.append(el('span', '', PLURAL[h.kind]), el('span', '', `${h.caught} of ${h.seen} caught`)); i.style.width = (h.caught / h.seen) * 100 + '%'; if (low) bar.classList.add('low'); bar.append(i); d.append(t, bar, el('p', '', h.caught === h.seen ? 'You noticed. Annoying.' : low ? TEASE[h.kind] : 'You are getting careful.')); box.append(d); }
+  const n = l.nights === 1 ? '1 night' : `${l.nights} nights`;
+  if (!l.rows.length) box.append(el('p', '', 'Nothing yet. I have not visited you.'));
+  say(l.nights ? 'I am learning you' : 'We just met', l.tonight ? `After ${n}, I go for what you miss most. Next time that is probably ${PLURAL[l.tonight]}.` : l.nights ? `After ${n}, I have not found your weak spot yet. I will keep looking.` : 'Sleep well. I will come at night and leave a copy in Box.', mine ? [['Visit me now', async () => { const r = await api('/api/me/night', {}); if (r.skipped) $('text').textContent = r.skipped; else await me(); }]] : [['Next file', async () => { read(await api('/api/sample/next', {})); say('Read this one', 'Then go to sleep. I know a little more about you now.', [['Go to sleep', sleep]]); }]]);
+}
+async function me() { const s = await api('/api/me'); s.morning ? dawn(s.morning) : book(s.learned); }
+addEventListener('pointermove', (e) => { if (still) return; const r = document.querySelector('.body').getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height * 0.41), m = Math.hypot(x, y) || 1, k = Math.min(1, m / 160); $('eyes').setAttribute('transform', `translate(${((x / m) * 20 * k).toFixed(1)} ${((y / m) * 16 * k).toFixed(1)})`); });
+face('smirk'); (mine ? me() : hello()).catch((e) => { say(e.status === 401 ? 'Not yours' : 'I am stuck', e.message, [[e.status === 401 ? 'Play the sample' : 'Try again', e.status === 401 ? '/' : async () => location.reload()]]); });
+</script>
+</body>
+</html>
