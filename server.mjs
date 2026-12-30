@@ -9,7 +9,7 @@ const body = async (req) => { let s = ''; for await (const c of req) { s += c; i
 const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 let running = null; const look = () => running ??= sweep({ box, db, zone, brain }).finally(() => { running = null; });
 // The public page may use the model a limited number of times a day. After that it uses the rules alone.
-let day = '', used = 0; const spare = () => { const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; } return used < 25 && ++used; };
+let day = '', used = 0; const spare = () => { const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; } return used < 18 && ++used; };
 const mine = async () => ({ ...view(await db.load(), wall(zone)), now: wall(zone).toISOString(), box: !!box, brain: !!brain });
 const clock = (b) => { const now = new Date(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(b?.now) ? b.now.slice(0, 16) + ':00Z' : Date.now()); if (Number.isNaN(+now)) throw bad('That is not a time.'); return now; };
 // Visitors see made-up jobs, put through the same code as the real ones.

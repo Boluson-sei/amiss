@@ -79,16 +79,24 @@ export function list(ask, now, askedAt = now) {
   const { rules: rs, rest } = rules(ask, askedAt);
   return [...rs.map((r) => ({ kind: r.kind, name: r.name, status: 'todo', why: r.kind === 'deadline' ? test(r, '', now).why : '', ...(r.when && { when: r.when.toISOString() }) })), ...rest.filter((l) => !JOB.test(l)).map((l) => ({ kind: 'point', name: short(l).slice(0, 90), status: 'todo', why: '' }))];
 }
-// A first draft. The model's version is only used if it brings in no number, link or name tag that the request does not have.
+// A first draft: the model's sentences that pass, or an outline when there are none.
 export async function start({ ask, now, model }) {
-  if (model) { const t = await model({ ask }).catch(() => null); if (typeof t === 'string' && honest(t, ask)) return { text: t.trim(), by: 'model' }; }
+  let why; // when there is no model draft, `why` says what went wrong
+  if (model) { const t = await model({ ask }).catch((e) => { why = String(e.message).slice(0, 120); return null; }); const d = typeof t === 'string' ? tidy(t, ask, now) : ''; if (d) return { text: d, by: 'model' }; why ??= 'nothing usable in the draft'; }
   const { rules: rs, rest } = rules(ask, now), of = (k) => rs.filter((r) => r.kind === k), job = rest.find((l) => JOB.test(l) && !/^(we|our|hi|hello|hey|dear|thanks|thank)\b/i.test(l));
   const lower = (l) => { const x = l.trim().replace(/[.;:]+$/, ''); return x[0].toLowerCase() + x.slice(1); };
   const parts = [`[Start here: ${job ? lower(job) : 'say what this is about'}.]`, ...of('wording').map((r) => `[Write a sentence around these words:] ${r.need}`), ...of('point').map((r) => `[${short(r.line)}.]`), ...rest.filter((l) => !JOB.test(l)).map((l) => `[${short(l).slice(0, 180)}.]`), ...(of('link').length ? ['[Add your link here.]'] : []), [...of('tag'), ...of('hashtag')].map((r) => r.need).join(' ')];
-  return { text: parts.filter(Boolean).join('\n\n'), by: 'outline' };
+  return { text: parts.filter(Boolean).join('\n\n'), by: 'outline', ...(why && { why }) };
+}
+// Goes through a model's draft sentence by sentence. Out goes anything with a number, link or name tag the request does not have,
+// talk about sending it, and gaps beyond the first four. Sentences that do something they asked for get first pick of the gaps.
+export function tidy(t, ask, now) {
+  const need = rules(ask, now).rules.filter((r) => ['wording', 'point', 'tag', 'hashtag'].includes(r.kind)), paras = t.replace(/^```\w*\n?|\n?```$/g, '').trim().slice(0, 12000).split(/\n\s*\n/).map((p) => p.trim().split(/(?<=[.!?])\s+(?=[A-Z\[@#"“])/));
+  const all = paras.flat(), ok = all.map((x) => honest(x, ask) && !/\b(send|sending|submit|deliver)\b.{0,30}\b(by|before)\b/i.test(x)), use = (x) => need.some((r) => test(r, x.replace(GAP, ' '), now).status === 'done');
+  let room = 4; const keep = new Set(); for (const pick of [(x) => use(x), () => true]) all.forEach((x, i) => { const n = gaps(x).length; if (ok[i] && !keep.has(i) && pick(x) && n <= room) { keep.add(i); room -= n; } });
+  let i = 0; const text = paras.map((p) => p.filter(() => keep.has(i++)).join(' ')).filter(Boolean).join('\n\n'); return words(text.replace(GAP, ' ')) >= 8 ? text : '';
 }
 export function honest(t, ask) {
-  if (t.trim().length < 20 || t.length > 12000) return false;
   const own = t.replace(GAP, ' '), known = clean(ask), all = (re) => own.match(re) || [];
   return [...all(/https?:\/\/\S+|\b[\w-]+\.(?:com|org|net|io|app|dev|co)\b/gi), ...all(/[@#][\p{L}\p{N}_]+/gu), ...all(/\d+(?:[.,:]\d+)*/g)].every((x) => known.includes(clean(x)));
 }

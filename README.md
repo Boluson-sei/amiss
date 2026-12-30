@@ -29,7 +29,7 @@ Built for Fly.io Hack-mas 2026.
 
 Rules settle what can be counted: tags, hashtags, links, exact words, word and character limits, reading time, deadlines. "By Friday" means the Friday after the request was saved, not whichever Friday is next.
 
-A model is optional, and reads what rules cannot, such as tone. Code does not take its word for it: "done" only stands if the model quotes words that really are in your draft, and a rewrite is thrown away if it drops your words or breaks a limit. A first draft from the model is thrown away if it brings in a number, link or name tag that the request does not have; then you get a plain outline instead. With an OpenRouter connector and no model named, Amiss uses free models. Your request and draft are then sent to that model, so keep private things out, or leave the connector off.
+A model is optional, and reads what rules cannot, such as tone. Code does not take its word for it: "done" only stands if the model quotes words that really are in your draft, and a rewrite is thrown away if it drops your words or breaks a limit. A first draft from the model goes through sentence by sentence: anything with a number, link or name tag that the request does not have is taken out, and at most four gaps stay. If nothing good is left, you get a plain outline instead. With an OpenRouter connector and no model named, Amiss uses free models. Your request and draft are then sent to that model, so keep private things out, or leave the connector off.
 
 ## Run your own
 1. In the Fly.io dashboard add a Box connector and give it the name prefix `amiss`.
