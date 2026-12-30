@@ -10,7 +10,7 @@ Built for Fly.io Hack-mas 2026.
 
 ## What it does
 - Paste a request and it becomes a job: a folder in Box, a to-do list and a due date. Or make the folder yourself, with the request in `asked.txt` and your draft beside it.
-- No draft yet? Amiss writes a first one that covers the list. Where a fact is needed it leaves a gap like `[say how it tastes]`, and a job is never "ready" while a gap is open.
+- No draft yet? Amiss writes a first one that covers the list. It is told to leave a gap like `[say how it tastes]` wherever the request does not give a fact, a job is never "ready" while a gap is open, and it will not check an AI draft that you have not changed.
 - The list ticks off while you type.
 - Amiss runs on its own Fly.io Sprite, wakes up on a schedule and checks every job that changed.
 - Each thing they asked for is marked done, missing, or "have a look yourself". Every mark has a reason.
@@ -40,6 +40,7 @@ A model is optional, and reads what rules cannot, such as tone. Code does not ta
 `npm test` needs Node 20 or newer and nothing else.
 
 ## Limits
+- An AI draft can still contain something untrue. Read it before you use it; Amiss checks it against the request, not against the world.
 - Text only: `.txt` and `.md` files under 40 KB. It reads a video's script or caption, not the video. Length in seconds is an estimate at 2.5 words a second.
 - English requests.
 - One owner per Sprite. Visitors see example jobs, never your Box files.
