@@ -1,8 +1,9 @@
 // Box through a Sprites connector. No key lives here: the gateway adds it.
 // There is deliberately no function that changes, renames, moves or deletes a file. Amiss can only add new ones.
-export function boxClient({ gateway, jobsFolder, fetchFn = fetch }) {
+import { again } from './again.mjs';
+export function boxClient({ gateway, jobsFolder, fetchFn = fetch, waits }) {
   const call = async (path, opt) => {
-    const r = await fetchFn(`${gateway.replace(/\/$/, '')}/${path}`, { signal: AbortSignal.timeout(20000), ...opt });
+    const r = await again(fetchFn, `${gateway.replace(/\/$/, '')}/${path}`, opt, waits);
     if (!r.ok) throw new Error(`Box said ${r.status} for ${path.split('?')[0]}`);
     return r;
   };

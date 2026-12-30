@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createServer } from 'node:http'; import { mkdtemp, readFile } from 'node:fs/promises'; import { spawn } from 'node:child_process'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os';
-import { fresh, pick, sweep, use, view, wall } from './jobs.mjs'; import { boxClient } from './box.mjs'; import { makeBrain } from './brain.mjs'; import { samples } from '../samples.mjs';
+import { fresh, pick, sweep, use, view, wall } from './jobs.mjs'; import { boxClient } from './box.mjs'; import { makeBrain } from './brain.mjs'; import { again } from './again.mjs'; import { samples } from '../samples.mjs';
 // A small stand-in for Box that behaves like the calls Amiss makes. It refuses anything else.
 function standIn() {
   let n = 100, tick = 0; const at = Date.parse('2026-12-30T09:00:00Z'), all = new Map([['0', { id: '0', type: 'folder' }]]), log = [];
@@ -44,3 +44,7 @@ test('first run, server and schedule together', async () => {
     let [, me] = await go('/api/me', null, ownerKey); assert.equal(me.need, 2); [, me] = await go('/api/me/use', { id: me.jobs[0].id }, ownerKey); assert.equal(me.need, 1); assert.equal((await go('/api/me/use', { id: '__proto__' }, ownerKey))[0], 404);
     const s = samples[0].files, [code, r] = await go('/api/check', { ask: s['asked.txt'], work: s['caption.txt'], now: '2026-12-30T10:00' }); assert.equal(code, 200); assert.equal(r.items[0].name, 'Tag @lumentea'); assert.equal((await go('/api/check', { ask: '', work: 'x' }))[0], 400); assert.equal((await go('/api/check', { ask: 'x'.repeat(7000), work: 'x' }))[0], 413); assert.equal((await go('/api/check', { ask: 'x', work: 'x'.repeat(40000) }))[0], 413);
   } finally { srv?.kill(); b.close(); } });
+test('a passing gateway fault is tried again, but nothing is written twice', async () => {
+  const go = async (method, body, fails, status = 500) => { let n = 0; const r = await again(async () => (n++ < fails ? new Response(body, { status }) : new Response('ok')), 'http://x', { method }, [1, 1]); return [n, r.status]; }, o = '{"error":"gateway error: :oauth_unreachable"}';
+  assert.deepEqual(await go('GET', o, 2), [3, 200]); assert.deepEqual(await go('GET', o, 9), [3, 500]); assert.deepEqual(await go('POST', o, 1), [2, 200]); assert.deepEqual(await go('POST', 'other', 1), [1, 500]); assert.deepEqual(await go('GET', '', 1, 404), [1, 404]);
+});
