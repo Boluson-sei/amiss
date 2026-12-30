@@ -13,7 +13,7 @@ export async function night({ box, db, now = new Date(), seed = crypto.randomUUI
   if (s.pending) return { skipped: 'You have not answered the last one yet.' };
   const list = await box.sources();
   const files = await Promise.all(list.map(async (f) => ({ id: f.id, name: f.name, text: await box.read(f.id), names })));
-  const idea = brain ? await brain(files, s.notebook).catch(() => null) : null; // no model, no problem: the rules take over
+  const idea = brain ? await brain(files, s.notebook).catch((e) => { console.error('Model skipped:', e.message); return null; }) : null; // no model, no problem: the rules take over
   const f = forge(files, s.notebook, seed, { proposal: idea });
   if (!f) return { skipped: 'No text file with a detail to change.' };
   const src = files.find((x) => x.name === f.file);
@@ -21,7 +21,7 @@ export async function night({ box, db, now = new Date(), seed = crypto.randomUUI
   const copyId = await box.leaveCopy(`${stem} (${now.toISOString().slice(0, 16).replace(/[:T]/g, '-')}).txt`, f.forged);
   s.pending = { ...f, sourceId: src.id, copyId, sha1: list.find((x) => x.id === src.id).sha1, note: idea && f.proposed ? idea.note : null, at: now.toISOString(), tries: 2 };
   await db.save(s);
-  return { left: f.file };
+  return { left: f.file, chosenBy: f.proposed ? idea.model || 'model' : 'rules' };
 }
 export const morning = (s) => s.pending && { file: s.pending.file, text: s.pending.forged, at: s.pending.at, tries: s.pending.tries };
 export function guess(s, a, b) {

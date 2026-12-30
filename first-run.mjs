@@ -11,6 +11,7 @@ const top = await items('0');
 const folder = async (name) => (top.find((e) => e.type === 'folder' && e.name === name) || await get(`${gateway}/2.0/folders`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, parent: { id: '0' } }) })).id;
 const sourceFolder = await folder('Amiss originals'), copiesFolder = await folder('Amiss copies');
 if (!(await items(sourceFolder)).length) for (const s of samples) { const f = new FormData(); f.append('attributes', JSON.stringify({ name: `${s.name}.txt`, parent: { id: sourceFolder } })); f.append('file', new Blob([s.text], { type: 'text/plain' }), `${s.name}.txt`); await get(`${gateway}/upload/files/content`, { method: 'POST', body: f }); }
-const next = { ...config, ownerKey: config.ownerKey || randomBytes(18).toString('base64url'), names: config.names || [...new Set(samples.flatMap((s) => s.names))], box: { gateway, sourceFolder, copiesFolder }, brain: config.brain || {} };
+const next = { ...config, ownerKey: config.ownerKey || randomBytes(18).toString('base64url'), names: config.names || [...new Set(samples.flatMap((s) => s.names))], box: { gateway, sourceFolder, copiesFolder }, brain: { ...config.brain, gateway: pick('openrouter') || undefined } };
 await mkdir(dirname(configPath), { recursive: true }); await writeFile(configPath, JSON.stringify(next, null, 2), { mode: 0o600 });
+console.log(next.brain.gateway ? 'A model is connected.' : 'No OpenRouter connector found, so the rules will choose.');
 console.log(`Box is connected. Your private page: /me?key=${next.ownerKey}`);

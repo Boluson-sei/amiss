@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtemp } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import { boxClient } from './box.mjs'; import { store, night, guess, morning, learned } from './agent.mjs';
+import { boxClient } from './box.mjs'; import { makeBrain } from './brain.mjs'; import { store, night, guess, morning, learned } from './agent.mjs';
 import { createHash } from 'node:crypto'; const sha = (x) => createHash('sha1').update(x).digest('hex');
 const text = 'Ferry leaves pier 4 at 09:20.\nLunch at the blue house on Friday.\n';
 function fakeBox() {
@@ -19,7 +19,7 @@ function fakeBox() {
 const db = async () => store(join(await mkdtemp(join(tmpdir(), 'amiss-')), 'state.json'));
 test('a night: original untouched, forged copy lands only in the copies folder', async () => {
   const { files, log, box } = fakeBox(), d = await db();
-  assert.deepEqual(await night({ box, db: d, seed: 1 }), { left: 'Harbour.txt' });
+  assert.deepEqual(await night({ box, db: d, seed: 1 }), { left: 'Harbour.txt', chosenBy: 'rules' });
   assert.deepEqual(files[11].versions, [text]);
   const copy = files[101]; assert.equal(copy.parent, 'cop'); assert.equal(copy.versions.length, 1); assert.notEqual(copy.versions[0], text); assert.equal(await box.sha1('11'), (await d.load()).pending.sha1);
   assert(!log.some(([m, p]) => m !== 'GET' && p.includes('/11/')));
@@ -46,4 +46,13 @@ test('the model may choose, but code decides', async () => {
   const good = await run({ index: 0, now: '7', note: 'hm' }); assert.equal(good.proposed, true); assert.equal(good.now, '7'); assert.equal(good.note, 'hm');
   for (const bad of [{ index: 0, now: 'rm -rf' }, { index: 0, now: '4' }, { index: 99, now: '7' }, null]) { const p = await run(bad); assert.equal(p.proposed, false); assert(p.ok); assert.equal(p.note, null); }
   const { box } = fakeBox(); assert((await night({ box, db: await db(), brain: async () => { throw new Error('offline'); } })).left);
+});
+test('the model connector: tries free models only, skips a broken one, never sees a key', async () => {
+  const seen = []; const fetchFn = async (u, o = {}) => { assert(!Object.keys(o.headers || {}).some((k) => /auth/i.test(k)));
+    if (u.endsWith('/v1/models')) return Response.json({ data: [{ id: 'paid/x', context_length: 9e6 }, { id: 'a/broken:free', context_length: 9 }, { id: 'b/good:free', context_length: 5 }] });
+    assert(u.endsWith('/gw/v1/chat/completions')); const { model } = JSON.parse(o.body); seen.push(model);
+    return model.startsWith('a/') ? new Response('', { status: 429 }) : Response.json({ choices: [{ message: { content: 'Sure! {"index":0,"now":"5","note":"You never count piers."}' } }] }); };
+  const { box } = fakeBox(), d = await db();
+  const r = await night({ box, db: d, seed: 1, brain: makeBrain({ gateway: 'http://gw/gw/', fetchFn }) });
+  assert.deepEqual(seen, ['a/broken:free', 'b/good:free']); assert.equal(r.chosenBy, 'b/good:free'); const p = (await d.load()).pending; assert.equal(p.now, '5'); assert.equal(p.note, 'You never count piers.');
 });

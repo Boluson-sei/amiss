@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { timingSafeEqual, createHash } from 'node:crypto';
 import { fresh, guess, learned, morning, night } from './agent/agent.mjs'; import { forge } from './engine/forge.mjs'; import { samples } from './samples.mjs'; import { box, brain, config, db, names } from './setup.mjs';
-const KEY = config.ownerKey || '', REPO = /^https:\/\/github\.com\/[\w./-]+$/.test(config.repo || '') ? config.repo : '';
+const KEY = config.ownerKey || '', REPO = /^https:\/\/github\.com\/[\w./-]+$/.test(config.repo || '') ? config.repo : 'https://github.com/Boluson-sei/amiss';
 const page = (await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('__REPO__', REPO);
 const sessions = new Map(), TTL = 2 * 3600e3;
 const h = (s) => createHash('sha256').update(s).digest(), same = (a, b) => timingSafeEqual(h(a), h(b));
