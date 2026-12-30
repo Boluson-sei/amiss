@@ -2,140 +2,155 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amiss: something changed while you slept</title>
-<meta name="description" content="A personal agent that sneaks into your files at night, changes one thing in a copy, and learns what you miss.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFB820'/%3E%3Cpath d='M8 64C8 30 18 16 32 16s24 14 24 48z' fill='%231D1A3F'/%3E%3Cellipse cx='23' cy='36' rx='8' ry='9' fill='%23fff'/%3E%3Cellipse cx='41' cy='36' rx='8' ry='9' fill='%23fff'/%3E%3Ccircle cx='25' cy='38' r='4' fill='%231D1A3F'/%3E%3Ccircle cx='43' cy='38' r='4' fill='%231D1A3F'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amiss, check it before you send it</title>
+<meta name="description" content="A personal agent that checks your work against what was asked for, before you send it.">
+<meta name="theme-color" content="#FFB820">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23FFB820'/%3E%3Cg fill='%231D1A3F'%3E%3Ccircle cx='15.500' cy='17' r='7'/%3E%3Ccircle cx='48.500' cy='17' r='7'/%3E%3Cpath d='M7 54C7 26 16 13 32 13s25 13 25 41z'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='22' cy='32' r='8.500'/%3E%3Ccircle cx='42' cy='32' r='8.500'/%3E%3C/g%3E%3Cg fill='%231D1A3F'%3E%3Ccircle cx='23' cy='33' r='4.500'/%3E%3Ccircle cx='41' cy='33' r='4.500'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
 <style>
-:root{--sun:#FFB820;--ink:#1D1A3F;--shine:#3B3773;--paper:#fff;--red:#C92A4B}
+:root{--ink:#1D1A3F;--soft:#4A466F;--sun:#FFB820;--panel:#F4F3FA;--line:#E3E1EE}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:var(--sun);color:var(--ink);font:700 21px/1.45 Nunito,system-ui,sans-serif;padding:20px clamp(20px,5vw,72px) 48px;overflow-x:hidden}
-body.night{--sun:#141131;--shine:#37336B;--paper:#37336B;color:#fff}
-body.night .skin{fill:#26225A}
-.wrap{max-width:1240px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
-.brand,h1{font-family:'Bagel Fat One',Nunito,sans-serif;font-weight:400}
-.brand{font-size:32px;color:inherit;text-decoration:none}
-#clock{font-weight:800;font-size:17px}
-main{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:24px 56px;padding-top:20px}
-.say{flex:1 1 320px;max-width:480px;min-width:0;padding-top:clamp(0px,8vw,104px)}
-h1{margin:0 0 18px;font-size:clamp(52px,7vw,94px);line-height:.95;outline:none}
-#text{margin:0;max-width:410px;overflow-wrap:anywhere}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding-top:22px}
-.go{font:800 19px/1.2 Nunito,sans-serif;color:#fff;background:var(--ink);border:0;border-radius:20px;padding:16px 28px;min-height:54px;cursor:pointer}
-.night .go{color:var(--ink);background:#FFB820}
-.go:disabled{opacity:.55;cursor:default}
-.acts a{color:inherit;font-size:18px;font-weight:800;padding:12px 0}
-.beast{position:relative;flex:0 1 580px;min-width:0;width:100%}
-.body{position:absolute;left:0;top:0;width:100%;height:auto}
-.gap{aspect-ratio:560/204}
-.sheet{position:relative;background:var(--paper);border-radius:26px;padding:clamp(28px,3.2vw,40px) clamp(22px,3.4vw,44px);min-height:280px}
-.paws{position:absolute;left:0;top:-26px;width:100%;height:62px;pointer-events:none}
-.skin{fill:#1D1A3F}
-h2{margin:0;padding:10px 0;font-size:clamp(22px,2.2vw,28px);line-height:1.2;overflow-wrap:anywhere}
-.line{display:flex;flex-wrap:wrap;column-gap:.28em;min-height:34px;align-items:center;font-size:clamp(18px,1.6vw,21px)}
-.w{font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:3px 1px;text-align:left;overflow-wrap:anywhere;min-width:0}
-button.w{cursor:pointer}
-button.w:hover{background:#FFE3A3}
-.w.real{text-decoration:line-through}
-.w.lie{background:var(--red);color:#fff;padding:3px 10px}
-:focus-visible{outline:4px solid #2F6BFF;outline-offset:3px}
-.habit{padding-top:14px;font-size:18px}
-.habit div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:800}
-.habit div span:first-child{text-transform:capitalize}
-.bar{height:14px;border-radius:7px;background:#E6E4F2;overflow:hidden;margin:6px 0}
-.bar i{display:block;height:100%;background:var(--ink)}
-.bar.low i{background:var(--red)}
-.habit p{margin:0;font-size:17px;color:#4A466F}
-.night .sheet>*:not(svg){visibility:hidden}
+body{margin:0;background:#fff;color:var(--ink);font:600 18px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,p{margin:0}a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.in{max-width:1120px;margin:0 auto}
+.band{background:var(--sun);padding:0 clamp(20px,5vw,80px)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 28px;padding:16px 0}
+.brand{display:flex;align-items:center;gap:11px;font:400 30px/1 'Bagel Fat One',Nunito,sans-serif;text-decoration:none}
+.brand svg{width:46px;height:42px}
+nav{display:flex;gap:28px;font-size:17px;font-weight:800}
+nav a{padding:11px 0;text-decoration:none}nav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:0 40px}
+.say{flex:1 1 320px;max-width:640px;padding:28px 0 44px}
+h1{font:400 clamp(42px,5.2vw,68px)/1 'Bagel Fat One',Nunito,sans-serif;text-wrap:balance}h1:focus{outline:0}
+.say p{margin-top:16px;font-size:20px;line-height:1.45;font-weight:700;max-width:540px;text-wrap:pretty}
+#pal{flex:0 0 auto;width:min(330px,72vw);display:block;margin-left:auto}
+main{flex:1;padding:36px clamp(20px,5vw,80px) 56px}
+.row{display:flex;flex-wrap:wrap;gap:24px}
+.box{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.box label{font-size:20px;font-weight:800}
+textarea{width:100%;font:600 18px/1.55 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:2px solid #8B88A8;border-radius:14px;padding:18px 20px;resize:vertical;min-height:234px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+#start .acts{margin-top:24px}
+.go{font:800 18px/1.2 Nunito,system-ui,sans-serif;color:#fff;background:var(--ink);border:0;border-radius:14px;padding:16px 28px;min-height:54px;cursor:pointer}
+.go:hover{background:#2E2A5E}.go:disabled{opacity:.6;cursor:default}
+.link{font:800 17px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:12px 0;min-height:44px;cursor:pointer}
+.quiet{font-size:17px;color:var(--soft)}
+.err{color:#B4203F;font-weight:800}
+.why{border-top:2px solid var(--line);margin-top:36px;padding-top:28px;display:flex;flex-wrap:wrap;gap:24px 40px;font-size:17px}
+.why div{flex:1 1 240px}.why h2{font-size:19px;font-weight:800;margin-bottom:4px}
+.two{display:flex;flex-wrap:wrap;gap:32px 48px;align-items:flex-start}
+.list{flex:1.15 1 340px;min-width:0}.two h2{font-size:24px;font-weight:800;line-height:1.3}
+.list ul{list-style:none;margin:12px 0 0;padding:0}
+.list li{display:flex;gap:16px;padding:16px 0;border-top:2px solid var(--line)}
+.list li svg{flex:0 0 28px;height:28px}.list li div{min-width:0;overflow-wrap:anywhere}
+.list b{display:block;font-size:19px;font-weight:800;line-height:1.35}.list span{font-size:17px;line-height:1.45;color:var(--soft)}
+.panel{flex:1 1 320px;min-width:0;background:var(--panel);border-radius:18px;padding:clamp(22px,2.6vw,32px);display:flex;flex-direction:column;gap:16px}
+.panel.ok{background:#DDF3E7}
+.text{font-size:19px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+mark{background:var(--sun);color:var(--ink);font-weight:800;padding:1px 5px;border-radius:5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.wrap{flex:2.3 1 420px;min-width:0}
+table{width:100%;border-collapse:collapse;text-align:left}
+thead th{font-size:16px;font-weight:800;color:var(--soft);padding:0 16px 12px 0;border-bottom:2px solid var(--ink)}
+tbody th,tbody td{padding:20px 16px 20px 0;border-bottom:2px solid var(--line);font-weight:600;overflow-wrap:anywhere}tbody th{font-weight:800}
+tbody tr:last-child>*{border-bottom:0}
+td.bad,td.good,td.wait{font-weight:800}.bad{color:#B4203F}.good{color:#0B6B41}.wait{color:var(--soft)}
+.often{flex:1 1 300px;gap:0}.often ol{list-style:none;margin:14px 0 0;padding:0}
+.often li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:2px solid #D9D6E8}.often li b{font-weight:800}.often li span{white-space:nowrap}
+.under{margin-top:20px}
+footer{padding:0 clamp(20px,5vw,80px) 32px;font-size:16px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:560px){thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}tbody,tbody tr,tbody th,tbody td{display:block}tbody tr{padding:16px 0;border-bottom:2px solid var(--line)}tbody tr:last-child{border:0}tbody th,tbody td{border:0;padding:2px 0}}
+@media(prefers-reduced-motion:no-preference){#pal .lid{animation:blink 6s infinite}@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.500%{transform:scaleY(.08)}}#pal .lid{transform-box:fill-box;transform-origin:center}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><a class="brand" href="/">Amiss</a><div id="clock"></div></header>
-<main>
-<section class="say"><h1 id="title" tabindex="-1">I mess with your files</h1><p id="text" aria-live="polite">Waking up…</p><div class="acts" id="acts"></div></section>
-<section class="beast" aria-label="The file">
-<svg class="body" viewBox="0 0 560 300" aria-hidden="true">
-<path class="skin" d="M150 54c-14-34 2-52 22-46s26 26 30 40zM410 54c14-34-2-52-22-46s-26 26-30 40z"/>
-<path class="skin" d="M92 300C84 130 150 34 280 34s196 96 188 266z"/>
-<path d="M130 170c18-70 66-108 128-114" fill="none" style="stroke:var(--shine)" stroke-width="12" stroke-linecap="round"/>
-<ellipse class="lid" cx="216" cy="124" rx="44" ry="42" fill="#fff"/><ellipse class="lid" cx="344" cy="124" rx="44" ry="42" fill="#fff"/>
-<g id="eyes"><circle cx="216" cy="124" r="19" fill="#1D1A3F"/><circle cx="344" cy="124" r="19" fill="#1D1A3F"/><circle cx="223" cy="117" r="6" fill="#fff"/><circle cx="351" cy="117" r="6" fill="#fff"/></g>
-<path id="mouth" fill="#FF6B6B" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
-</svg>
-<div class="gap"></div>
-<div class="sheet"><svg class="paws" viewBox="0 0 560 70" preserveAspectRatio="none" aria-hidden="true"><path class="skin" d="M34 0h84c10 0 14 8 14 18v22c0 22-26 22-26 2 0 28-28 28-28 0 0 26-28 24-28-2 0 18-26 16-26-6V18C24 6 26 0 34 0z"/><path class="skin" d="M442 0h84c8 0 10 6 10 18v16c0 22-26 24-26 6 0 26-28 28-28 2 0 28-28 28-28 0 0 20-26 20-26-2V18c0-10 4-18 14-18z"/></svg><div id="sheet"></div></div>
-</section>
-</main>
-</div>
+<div class="band"><div class="in">
+<header>
+<a class="brand" href="/"><svg aria-hidden="true" viewBox="6 8 52 47"><g fill="#1D1A3F"><circle cx="15.500" cy="17" r="7"/><circle cx="48.500" cy="17" r="7"/><path d="M7 54C7 26 16 13 32 13s25 13 25 41z"/></g><g fill="#fff"><circle cx="22" cy="32" r="8.500"/><circle cx="42" cy="32" r="8.500"/></g><g fill="#1D1A3F"><circle cx="23" cy="33" r="4.500"/><circle cx="41" cy="33" r="4.500"/></g><path d="M25.500 44.500q6.500 4.500 13 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Amiss</a>
+<nav><a href="/">Check</a><a href="/me">My jobs</a></nav>
+</header>
+<div class="hero"><div class="say"><h1 id="title" tabindex="-1">Check it before you send it</h1><p id="intro" aria-live="polite"></p></div>
+<svg id="pal" aria-hidden="true" viewBox="40 0 480 214"><path d="M150 54c-14-34 2-52 22-46s26 26 30 40zM410 54c14-34-2-52-22-46s-26 26-30 40z" fill="#1D1A3F"/><path d="M96 214C96 100 164 34 280 34s184 66 184 180z" fill="#1D1A3F"/><path d="M130 166c18-68 66-104 128-110" fill="none" stroke="#3B3773" stroke-width="12" stroke-linecap="round"/><g class="lid"><ellipse cx="216" cy="124" rx="44" ry="42" fill="#fff"/><circle class="eye" cx="204" cy="138" r="19" fill="#1D1A3F"/></g><g class="lid"><ellipse cx="344" cy="124" rx="44" ry="42" fill="#fff"/><circle class="eye" cx="332" cy="138" r="19" fill="#1D1A3F"/></g><path id="mouth" fill="#FF6B6B" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>
+</div></div></div>
+<main><div class="in">
+<form id="start" hidden>
+<div class="row"><div class="box"><label for="ask">What they asked for</label><textarea id="ask" maxlength="6000">Make a short video about our winter tea.
+Keep it under 45 seconds.
+Tag @lumentea and add #ad.
+Say that it is caffeine free.
+Send it by Friday, 6pm.</textarea></div>
+<div class="box"><label for="work">What you made</label><textarea id="work" maxlength="12000">Cold evening, warm mug. This winter tea is caffeine free, so I can drink it late and still sleep. #ad</textarea></div></div>
+<div class="acts"><button class="go">Check my work</button><span class="quiet" id="hint" role="status">This is an example. Replace it with your own.</span></div>
+<div class="why"><div><h2>Works while you're busy</h2>Save a new version in Box and Amiss checks it for you.</div><div><h2>Fixes the small things</h2>You get a corrected copy. Your own file is never changed.</div><div><h2>Learns what you forget</h2>The things you often miss get checked first.</div></div>
+</form>
+<section id="view"></section>
+</div></main>
+<footer><div class="in"><a href="__REPO__">See the code on GitHub</a></div></footer>
 <script>
-const $ = (id) => document.getElementById(id), REPO = '__REPO__', mine = location.pathname === '/me';
-const MOUTH = { smirk: 'M250 184q34 14 62-6q-8 24-32 24t-30-18z', oh: 'M266 184a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', grin: 'M218 170q62 20 124 0q-14 32-62 32t-62-32z' };
-const LID = { smirk: 42, oh: 48, grin: 42, smug: 22, sly: 34 };
-const TEASE = { time: 'You trust any clock.', number: 'You never count.', colour: 'You never look at colours.', name: 'You mix up your people.', month: 'Months blur together, do they?', day: 'You lose track of days.', direction: 'I hope you own a map.' };
-const PLURAL = { time: 'times', number: 'numbers', colour: 'colours', name: 'names', month: 'months', day: 'days', direction: 'directions' };
-let id = null, still = false, busy = false;
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-async function api(path, data) {
-  const r = await fetch(path, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, ...data }) } : {});
-  const o = await r.json().catch(() => ({ error: 'I could not reach my computer. Try again.' }));
-  if (!r.ok) throw Object.assign(new Error(o.error), { status: r.status }); return o;
+const $ = (s) => document.querySelector(s), view = $('#view'), form = $('#start');
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter((x) => x != null)); return n; };
+const MOUTH = { hello: 'M250 180q34 14 62-6q-8 24-32 24t-30-18z', oh: 'M266 184a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', happy: 'M222 170q58 18 116 0q-14 30-58 30t-58-30z' };
+const say = (title, intro, mood, focus) => { $('#title').textContent = title; $('#intro').textContent = intro; $('#mouth').setAttribute('d', MOUTH[mood]); document.querySelectorAll('.eye').forEach((e) => e.setAttribute('cy', mood === 'hello' ? 138 : 134)); document.title = `${title} | Amiss`; if (focus) { $('#title').focus({ preventScroll: true }); scrollTo(0, 0); } };
+const api = async (path, body) => { let r, o; try { r = await fetch(path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); o = await r.json(); } catch { throw new Error('I could not reach Amiss. Check your connection and try again.'); } if (!r.ok) throw Object.assign(new Error(o.error), { code: r.status }); return o; };
+const clock = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], num = (n) => NUM[n] || String(n), things = (n) => (n === 1 ? 'thing' : 'things');
+const ICON = { done: ['Done', '#0E7A4B', '<path d="M8 14.500l4 4 8-9"/>'], missing: ['Missing', '#C92A4B', '<path d="M9.500 9.500l9 9M18.500 9.500l-9 9"/>'], unsure: ['Look at this yourself', '#1D1A3F', '<path d="M10.500 11.300a3.600 3.600 0 1 1 5.200 3.200c-1.200.600-1.700 1.200-1.700 2.200M14 20.500v.010"/>'] };
+const icon = (k) => { const [label, fill, d] = ICON[k], t = document.createElement('template'); t.innerHTML = `<svg role="img" aria-label="${label}" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="${fill}"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`; return t.content.firstChild; };
+// Marks the words that were added.
+function marked(before, after) {
+  const a = before.split(/\s+/), b = after.split(/(\s+)/), p = el('p', { className: 'text' }), w = b.filter((_, i) => i % 2 === 0);
+  if (a.length * w.length > 4e6) { p.textContent = after; return p; }
+  const L = Array.from({ length: a.length + 1 }, () => new Uint16Array(w.length + 1)); for (let i = a.length - 1; i >= 0; i--) for (let j = w.length - 1; j >= 0; j--) L[i][j] = a[i] === w[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, run = ''; const flush = () => { if (run) p.append(el('mark', {}, run)); run = ''; };
+  w.forEach((x, j) => { const gap = b[j * 2 - 1] || ''; while (i < a.length && a[i] !== x && L[i + 1][j] >= L[i][j + 1] && L[i][j] > L[i][j + 1]) i++; if (a[i] === x) { flush(); p.append(gap, x); i++; } else { if (!run) p.append(gap); run += (run ? gap : '') + x; } }); flush(); return p;
 }
-function face(m, lid = m) { $('mouth').setAttribute('d', MOUTH[m]); document.querySelectorAll('.lid').forEach((e) => e.setAttribute('ry', LID[lid])); still = lid === 'smug'; if (still) $('eyes').removeAttribute('transform'); }
-function say(title, text, acts = [], clock = '') {
-  $('title').textContent = title; $('text').textContent = text; $('clock').textContent = clock; $('acts').replaceChildren();
-  for (const [label, fn] of acts) { if (typeof fn === 'string') { const a = el('a', '', label); a.href = fn; $('acts').append(a); continue; }
-    const b = el('button', 'go', label); b.onclick = async () => { if (busy) return; busy = true; b.disabled = true; try { await fn(); } catch (e) { oops(e); } finally { busy = false; b.disabled = false; } }; $('acts').append(b); }
+// One result, used for a pasted check and for a job from Box.
+function result({ items, fix, work, was, use, back, backLabel, edit, after }) {
+  const n = (k) => items.filter((i) => i.status === k).length, miss = n('missing'), look = n('unsure'), late = items.some((i) => i.kind === 'deadline' && i.status === 'missing'), ready = !miss && !look && items.length;
+  const total = `You did ${n('done') || 'none'} of the ${items.length} ${things(items.length)} they asked for.`;
+  if (!items.length) say('Nothing to check yet', 'I could not find a clear request in that text. Add what they asked for, one thing per line.', 'oh', true);
+  else if (miss) say(late && miss === 1 ? 'The time has passed' : `${num(miss)} ${things(miss)} ${miss === 1 ? 'is' : 'are'} missing`, `${total} ${fix && !fix.left ? (miss === 1 ? 'I fixed the last one.' : 'I fixed what was missing.') : fix ? 'I fixed what I could.' : 'This needs you.'}`, 'oh', true);
+  else if (look) say('Almost ready', `Nothing is missing, but ${look === 1 ? 'one thing needs' : `${num(look).toLowerCase()} things need`} your own eyes.`, 'hello', true);
+  else say('Ready to send', items.length === 1 ? 'The one thing they asked for is there.' : `All ${items.length} things they asked for are there.`, 'happy', true);
+  const note = el('span', { className: 'err', role: 'status' }), panel = el('section', { className: `panel${ready ? ' ok' : ''}` }), copy = (t) => el('button', { className: 'go', type: 'button', onclick: async (e) => { try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copied'; } catch { note.textContent = 'Copying is blocked here. Select the text and copy it.'; } } }, 'Copy text');
+  const acts = el('div', { className: 'acts' });
+  if (fix) { panel.append(el('h2', {}, 'Fixed for you'), marked(work, fix.text)); acts.append(el('button', { className: 'go', type: 'button', onclick: async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Checking it again'; try { await use(fix.text); } catch (x) { note.textContent = x.message; b.disabled = false; b.textContent = 'Use this version'; } } }, 'Use this version')); if (after) panel.append(el('p', { className: 'quiet' }, after)); }
+  else { panel.append(el('h2', {}, ready ? 'Your final version' : 'What you made'), was ? marked(was, work) : el('p', { className: 'text' }, work)); acts.append(ready || !edit ? copy(work) : el('button', { className: 'go', type: 'button', onclick: edit }, 'Change my work')); }
+  acts.append(el('button', { className: 'link', type: 'button', onclick: back }, backLabel)); panel.append(acts, note);
+  view.replaceChildren(el('div', { className: 'two' }, items.length ? el('section', { className: 'list' }, el('h2', {}, 'What they asked for'), el('ul', {}, ...items.map((i) => el('li', {}, icon(i.status), el('div', {}, el('b', {}, i.name), el('span', {}, i.why)))))) : null, panel)); form.hidden = true; view.hidden = false;
 }
-function oops(e) { document.body.classList.remove('night'); $('text').textContent = e.message; if (e.status === 404) say('Start again', e.message, [['Play from the start', hello]]); else if (!$('acts').children.length && !$('sheet').querySelector('button')) say('I tripped', e.message, [['Try again', mine ? me : sleep]]); }
-function file(name, text, { pick, lie } = {}) {
-  const box = $('sheet'); box.replaceChildren(el('h2', '', name)); let at = 0;
-  for (const row of text.split('\n')) {
-    const line = el('div', 'line');
-    for (const m of row.matchAll(/\S+/g)) { const a = at + m.index, b = a + m[0].length, w = el(pick ? 'button' : 'span', 'w', m[0]); if (pick) { w.type = 'button'; w.onclick = () => pick(a, b, w); } if (lie && a < lie[1] && b > lie[0]) w.classList.add('lie'); line.append(w); }
-    box.append(line); at += row.length + 1;
-  }
+function start(focus) { say('Check it before you send it', 'Give me what they asked for and what you made. I will tell you what is missing, and fix the small things.', 'hello', focus); view.hidden = true; form.hidden = false; }
+async function run(ask, work, was) { const r = await api('/api/check', { ask, work, now: clock() }); result({ ...r, work, was, use: async (t) => { $('#work').value = t; await run(ask, t, work); }, edit: () => { start(true); $('#work').focus(); }, back: () => { $('#ask').value = $('#work').value = ''; $('#hint').textContent = ''; start(true); $('#ask').focus(); }, backLabel: 'Check something else' }); }
+form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector('.go'), hint = $('#hint'); b.disabled = true; b.textContent = 'Checking'; hint.className = 'quiet'; hint.textContent = ''; try { await run($('#ask').value.trim(), $('#work').value.trim()); } catch (x) { hint.className = 'err'; hint.textContent = x.message; } b.disabled = false; b.textContent = 'Check my work'; };
+form.oninput = () => { $('#hint').textContent = ''; };
+// Times arrive as the owner's own clock, written as if it were UTC.
+const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const hour = (d) => `${d.getUTCHours() % 12 || 12}${d.getUTCMinutes() ? ':' + String(d.getUTCMinutes()).padStart(2, '0') : ''}${d.getUTCHours() < 12 ? 'am' : 'pm'}`;
+const when = (iso, now, time = true) => { if (!iso) return 'No date'; const d = new Date(iso), day = (x) => Math.floor(x / 864e5), gap = day(d) - day(new Date(now)); const name = gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap > 1 && gap < 7 ? DAY[d.getUTCDay()] : `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; return time && !(d.getUTCHours() === 23 && d.getUTCMinutes() === 59) ? `${name}, ${hour(d)}` : name; };
+const STATE = { fixed: (j) => ['bad', `${j.missing} missing, fix is ready`], missing: (j) => ['bad', `${j.missing} missing, needs you`], look: (j) => ['bad', `${j.unsure} to look at`], ready: () => ['good', 'Ready to send'], waiting: () => ['wait', 'Waiting for your draft'], 'no-request': () => ['wait', 'Add what they asked for'] };
+let me = null;
+function jobs(focus) {
+  const mine = !me.example; form.hidden = true; view.hidden = false; const open = (j) => ['fixed', 'missing', 'look', 'ready'].includes(j.state);
+  say(!me.jobs.length ? 'No jobs yet' : me.need ? `${me.need} ${me.need === 1 ? 'job needs' : 'jobs need'} you` : 'Nothing needs you', !mine ? 'These are example jobs, so you can look around. Yours would come from your own Box folder.' : me.jobs.length ? `I last looked in your Box folder ${when(me.looked, me.now).replace(/^(Today|Tomorrow), /, 'today at ')}.` : 'Add a folder inside "Amiss jobs" in Box. Put what they asked for in asked.txt, and your draft beside it.', me.need ? 'oh' : 'happy', focus);
+  const note = el('span', { className: 'err', role: 'status' }), left = el('section', { className: 'wrap' });
+  if (me.jobs.length) left.append(el('table', {}, el('thead', {}, el('tr', {}, ...['Job', 'Due', 'Status'].map((t) => el('th', { scope: 'col' }, t)))), el('tbody', {}, ...me.jobs.map((j) => { const [c, t] = STATE[j.state](j); return el('tr', {}, el('th', { scope: 'row' }, open(j) ? el('a', { href: `#${j.id}` }, j.name) : j.name), el('td', {}, when(j.due, me.now)), el('td', { className: c }, t)); }))));
+  if (mine) left.append(el('div', { className: 'acts under' }, el('button', { className: 'go', type: 'button', onclick: async (e) => { e.target.disabled = true; e.target.textContent = 'Looking'; try { me = await api('/api/me/look', {}); jobs(); } catch (x) { note.textContent = x.message; e.target.disabled = false; e.target.textContent = 'Look in Box now'; } } }, 'Look in Box now'), note));
+  view.replaceChildren(el('div', { className: 'two' }, left, me.forgets.length ? el('section', { className: 'panel often' }, el('h2', {}, 'What you often forget'), el('p', { className: 'quiet' }, 'I check these first now.'), el('ol', {}, ...me.forgets.map((f) => el('li', {}, el('b', {}, f.name), el('span', {}, `${f.times} ${f.times === 1 ? 'time' : 'times'}`))))) : null));
 }
-const read = (f) => { document.body.classList.remove('night'); face('smirk'); file(f.file, f.text); };
-async function hello() {
-  const f = await api('/api/sample/start', {}); id = f.id; read(f);
-  say('I mess with your files', 'Every night I sneak into a Box folder and change one thing in a copy. Read this sample note, then go to sleep.', [['Go to sleep', sleep], ...(REPO ? [['Give me your own folder', REPO + '#run-your-own']] : [])]);
+function route(focus) {
+  const j = me.jobs.find((x) => `#${x.id}` === location.hash); if (!j || !j.items.length || ['waiting', 'no-request'].includes(j.state)) return jobs(focus);
+  result({ ...j, was: j.was, after: me.example ? null : 'This is saved in Box as a new file. Yours stays as it is.', backLabel: 'Back to my jobs', back: () => { location.hash = ''; }, use: async (t) => {
+    if (me.example) { const r = await api('/api/check', { ask: j.ask, work: t, now: clock() }), miss = r.items.filter((i) => i.status === 'missing').length, unsure = r.items.filter((i) => i.status === 'unsure').length; Object.assign(j, r, { was: j.work, work: t, missing: miss, unsure, state: miss ? 'missing' : unsure ? 'look' : 'ready' }); me.need = me.jobs.filter((x) => ['fixed', 'missing', 'look'].includes(x.state)).length; }
+    else { const old = j.work; me = await api('/api/me/use', { id: j.id }); const n = me.jobs.find((x) => x.id === j.id); if (n) n.was = old; }
+    route(true); } });
 }
-async function sleep() {
-  document.body.classList.add('night'); face('smirk', 'sly'); say('Shh', 'I am choosing which word to change.', [], '03:12');
-  const [f] = await Promise.all([api('/api/sample/sleep', {}), new Promise((r) => setTimeout(r, 2200))]);
-  document.body.classList.remove('night'); dawn(f); $('title').focus();
-}
-function dawn(f) {
-  face('smirk'); say('I changed one word', f.tries < 2 ? 'One guess left. Tap the lie.' : 'I did it while you were asleep. Tap the lie, if you can find it.', [], mine ? new Date(f.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : '07:41');
-  file(f.file, f.text, { pick: async (a, b, w) => {
-    if (busy) return; busy = true;
-    try {
-      const r = await api(mine ? '/api/me/guess' : '/api/sample/guess', { a, b });
-      if (r.error) $('text').textContent = r.error;
-      else if (r.result === 'wrong') { w.classList.add('real'); w.disabled = true; $('text').textContent = 'Nope, that one is real. One guess left.'; }
-      else over(f, r);
-    } catch (e) { oops(e); } finally { busy = false; }
-  } });
-}
-function over(f, r) {
-  const won = r.result === 'caught'; face(won ? 'oh' : 'grin', won ? 'oh' : 'smug'); file(f.file, f.text, { lie: [r.start, r.end] });
-  const proof = r.untouched === true ? ' Box confirms your original has not changed.' : r.untouched === false ? ' Your original has been edited since I read it, but not by me.' : '';
-  say(won ? 'Caught me' : 'Too slow', `Your file says ${r.was}. I wrote ${r.now}. ${won ? 'I will be sneakier next time.' : TEASE[r.kind]}${proof}${r.note ? ` My plan was: “${r.note}”` : ''}`, [['See what I know about you', async () => book(r.learned)]]); $('title').focus();
-}
-function book(l) {
-  document.body.classList.remove('night'); face('grin'); const box = $('sheet'); box.replaceChildren(el('h2', '', "What I've learned about you"));
-  for (const h of l.rows) { const d = el('div', 'habit'), t = el('div'), bar = el('div', 'bar'), i = el('i'), low = h.caught / h.seen < 0.5; t.append(el('span', '', PLURAL[h.kind]), el('span', '', `${h.caught} of ${h.seen} caught`)); i.style.width = (h.caught / h.seen) * 100 + '%'; if (low) bar.classList.add('low'); bar.append(i); d.append(t, bar, el('p', '', h.caught === h.seen ? 'You noticed. Annoying.' : low ? TEASE[h.kind] : 'You are getting careful.')); box.append(d); }
-  const n = l.nights === 1 ? '1 night' : `${l.nights} nights`;
-  if (!l.rows.length) box.append(el('p', '', 'Nothing yet. I have not visited you.'));
-  say(l.nights ? 'I am learning you' : 'We just met', l.tonight ? `After ${n}, I go for what you miss most. Next time that is probably ${PLURAL[l.tonight]}.` : l.nights ? `After ${n}, I have not found your weak spot yet. I will keep looking.` : 'Sleep well. I will come at night and leave a copy in Box.', mine ? [['Visit me now', async () => { const r = await api('/api/me/night', {}); if (r.skipped) $('text').textContent = r.skipped; else await me(); }]] : [['Next file', async () => { read(await api('/api/sample/next', {})); say('Read this one', 'Then go to sleep. I know a little more about you now.', [['Go to sleep', sleep]]); }]]);
-}
-async function me() { const s = await api('/api/me'); s.morning ? dawn(s.morning) : book(s.learned); }
-addEventListener('pointermove', (e) => { if (still) return; const r = document.querySelector('.body').getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height * 0.41), m = Math.hypot(x, y) || 1, k = Math.min(1, m / 160); $('eyes').setAttribute('transform', `translate(${((x / m) * 20 * k).toFixed(1)} ${((y / m) * 16 * k).toFixed(1)})`); });
-face('smirk'); (mine ? me() : hello()).catch((e) => { say(e.status === 401 ? 'Not yours' : 'I am stuck', e.message, [[e.status === 401 ? 'Play the sample' : 'Try again', e.status === 401 ? '/' : async () => location.reload()]]); });
+if (location.pathname === '/me') {
+  document.querySelector('nav a[href="/me"]').setAttribute('aria-current', 'page'); say('My jobs', 'Looking at your jobs.', 'hello');
+  (async () => { try { me = await api('/api/me').catch((x) => { if (x.code !== 401) throw x; return api('/api/example', { now: clock() }); }); if (!me.example && me.box && !me.looked) me = await api('/api/me/look', {}); onhashchange = () => route(true); route(); } catch (x) { say('I could not open your jobs', x.message, 'oh'); } })();
+} else { document.querySelector('nav a[href="/"]').setAttribute('aria-current', 'page'); start(); }
 </script>
 </body>
 </html>

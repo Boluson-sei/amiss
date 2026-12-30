@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { timingSafeEqual, createHash } from 'node:crypto';
-import { check } from './check/check.mjs'; import { sweep, use, view, wall } from './agent/jobs.mjs'; import { box, brain, config, db, zone } from './setup.mjs';
+import { check } from './check/check.mjs'; import { fresh, sweep, use, view, wall } from './agent/jobs.mjs'; import { samples } from './samples.mjs'; import { box, brain, config, db, zone } from './setup.mjs';
 const KEY = config.ownerKey || '', REPO = /^https:\/\/github\.com\/[\w./-]+$/.test(config.repo || '') ? config.repo : 'https://github.com/Boluson-sei/amiss';
 const page = (await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('__REPO__', REPO);
 const h = (s) => createHash('sha256').update(s).digest(), same = (a, b) => timingSafeEqual(h(a), h(b));
@@ -9,14 +9,22 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 let running = null; const look = () => running ??= sweep({ box, db, zone, brain }).finally(() => { running = null; });
 // The public page may use the model a limited number of times a day. After that it uses the rules alone.
 let day = '', used = 0; const spare = () => { const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; } return used < 25 && ++used; };
-const mine = async () => ({ ...view(await db.load(), wall(zone)), box: !!box, brain: !!brain });
+const mine = async () => ({ ...view(await db.load(), wall(zone)), now: wall(zone).toISOString(), box: !!box, brain: !!brain });
+const clock = (b) => { const now = new Date(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(b?.now) ? b.now.slice(0, 16) + ':00Z' : Date.now()); if (Number.isNaN(+now)) throw bad('That is not a time.'); return now; };
+// Visitors see made-up jobs, put through the same code as the real ones.
+async function example(now) {
+  let s = fresh(); const t = now.toISOString(), db = { load: async () => s, save: async (x) => { s = x; } };
+  await sweep({ db, at: now, box: { jobs: async () => samples.map((x, i) => ({ id: `job-${i + 1}`, name: x.name })), files: async (id) => Object.keys(samples[id.slice(4) - 1].files).map((name, i) => ({ id: `${id}/${name}`, name, sha1: `${id}-${i}`, created_at: t, modified_at: t })), read: async (id) => { const [j, name] = id.split('/'); return samples[j.slice(4) - 1].files[name]; }, add: async () => null } });
+  const v = view(s, now); for (const j of v.jobs) j.ask = samples[j.id.slice(4) - 1].files['asked.txt']; return { ...v, now: t, example: true };
+}
 const routes = {
   'POST /api/check': async (_, b) => {
     const ask = String(b?.ask ?? '').trim(), work = String(b?.work ?? '').trim();
     if (!ask) throw bad('Paste what they asked for first.'); if (!work) throw bad('Paste what you made first.'); if (ask.length > 6000 || work.length > 12000) throw bad('That is too long for this page.', 413);
-    const now = new Date(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(b.now) ? b.now.slice(0, 16) + ':00Z' : Date.now()); if (Number.isNaN(+now)) throw bad('That is not a time.');
+    const now = clock(b);
     return check({ ask, work, now, model: brain && (async (a) => (spare() ? brain(a) : null)) });
   },
+  'POST /api/example': async (_, b) => example(clock(b)),
   'GET /api/me': async (req) => { need(req); return mine(); },
   'POST /api/me/look': async (req) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); await look(); return mine(); },
   'POST /api/me/use': async (req, b) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); if (running) await running; if (!(await use({ box, db, id: String(b?.id) }))) throw bad('There is no fixed version for this job.', 404); await look(); return mine(); },
