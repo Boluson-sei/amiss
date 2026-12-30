@@ -20,7 +20,7 @@ export function due(line, now) {
   return at;
 }
 const left = (ms) => { const h = ms / 36e5; return h < 1 ? 'less than an hour' : h < 48 ? `${Math.floor(h)} hour${Math.floor(h) === 1 ? '' : 's'}` : `${Math.floor(h / 24)} days`; };
-const quote = (s) => `"${s.length > 80 ? s.slice(0, 77).trimEnd() + '...' : s}"`;
+const quote = (t, s = t.replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1')) => `"${s.length > 80 ? s.slice(0, 77).trimEnd() + '...' : s}"`;
 const short = (s) => { const t = s.trim().replace(/[.;]+$/, ''); return t[0].toUpperCase() + t.slice(1); };
 const UNIT = '\\s*[- ]?(seconds?|secs?|minutes?|mins?|words?|characters?|chars?)\\b', N = '(?<![\\d,])(\\d[\\d,]{0,8})';
 const LIMIT = new RegExp(`(?:\\b(under|below|less than|max\\.?(?:imum)?(?: of)?|up to|at most|no more than|no longer than|within|at least|min\\.?(?:imum)?(?: of)?|more than|over|about|around|write|exactly)\\s+(?:a |an )?)?${N}(?:\\s*(?:-|–|to|and)\\s*${N})?${UNIT}(\\s*(?:max|min|or less|or fewer|or more))?`, 'gi');
@@ -72,7 +72,7 @@ export function trust(ans, ask, work) {
 // A line that only says what the job is ("Write a short cover note"), not something to tick off.
 const JOB = /^(?:(?:please )?(?:make|write|create|design|record|build|draft|produce|film|shoot|prepare)\s+(?:us |me )?(?:a|an|about|the|your|our|one|some)\b|we\b|our\b|hi\b|hello\b|hey\b|dear\b|thanks\b|thank you\b)/i;
 // Parts of a draft still waiting for the person, written like [say where the stall is]. A markdown link is not a gap.
-const GAP = /\[(?=[^\]\n]*[a-z][^\]\n]* )[^\]\n]{4,200}\](?!\()/gi;
+const GAP = /\[(?!sic\]|\s*x\s*\])(?=[^\]\n]*[a-z]{3})[^\]\n]{3,200}\](?!\()/gi;
 export const gaps = (t) => t.match(GAP) || [];
 // The to-do list, before there is any work to check.
 export function list(ask, now, askedAt = now) {
