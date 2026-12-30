@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { check, due, rules, trust, fix } from './check.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { check, due, gaps, honest, list, rules, start, trust, fix } from './check.mjs';
 const now = new Date('2026-12-30T09:00:00Z'); // a Wednesday
 const ask = 'Make a short video about our winter tea.\nKeep it under 45 seconds.\nTag @lumentea and add #ad.\nSay that it is caffeine free.\nSend it by Friday, 6pm.';
 const work = 'Cold evening, warm mug. This winter tea is caffeine free, so I can drink it late and still sleep. #ad';
@@ -21,3 +21,9 @@ test('requests the way people really write them', async () => {
 });
 test('it says how much a fix still leaves', async () => { const r = await check({ now, ask: 'At least 50 words. Add #ad.', work: 'Short text.' }); assert.equal(r.fix.left, 1); assert.equal((await check({ ask, work, now })).fix.left, 0); });
 test('hostile input stays fast', async () => { for (const x of ['1', '1,', 'max ', '1-', 'by ', '@a.', '"', 'a.b']) { const s = x.repeat(12000 / x.length), t = Date.now(); await check({ ask: s, work: s, now }); assert(Date.now() - t < 500, x); } });
+const cake = 'Write about our plum cake.\nAt least 80 words.\nMention the Saturday market.\nUse the words "baked before sunrise".\nSend it by 8 January.';
+test('a request becomes a to-do list, without the line that only says what the job is', async () => { const l = list(cake, now); assert.deepEqual(l.map((i) => i.name), ['At least 80 words', 'Mention the Saturday market', 'Use the words "baked before sunrise"', 'Send it by 8 January']); assert(l.every((i) => i.status === 'todo')); assert.match(l[3].why, /9 days/); assert.equal((await check({ ask: 'Write a short cover note. Add #ad.', work: '#ad', now })).items.length, 1); });
+test('a gap is not finished work', async () => { const w = 'It is [say how it tastes, baked before sunrise].'; const r = await check({ ask: cake, work: w, now }), s = by(r); assert.equal(s['Fill in the gaps'], 'missing'); assert.equal(s['Use the words "baked before sunrise"'], 'missing'); assert.equal(r.fix, null); assert.equal(gaps('See [my site here](https://a.com), [x] and [1].').length, 0); });
+test('a first draft covers the list and never invents', async () => {
+  const o = await start({ ask: cake, now }); assert.equal(o.by, 'outline'); assert.match(o.text, /baked before sunrise/); assert(gaps(o.text).length >= 2); assert.match((await start({ ask, now })).text, /@lumentea #ad$/);
+  const go = (t) => start({ ask: cake, now, model: async () => t }).then((r) => r.by); assert.equal(await go('Our plum cake is baked before sunrise. [Say how it tastes.] Find it at the Saturday market.'), 'model'); for (const bad of ['Our plum cake costs 12 euros and is baked before sunrise.', 'Order the plum cake at www.cake.com before it goes.', 'Follow @plumcake for more about this lovely cake.', '', null]) assert.equal(await go(bad), 'outline'); assert(honest('Send it by 8 January, please, thank you.', cake)); });

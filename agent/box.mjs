@@ -12,6 +12,10 @@ export function boxClient({ gateway, jobsFolder, fetchFn = fetch, waits }) {
     jobs: async () => (await list(jobsFolder)).filter((e) => e.type === 'folder').slice(0, 60),
     files: async (job) => (await list(job)).filter((e) => e.type === 'file' && /\.(txt|md)$/i.test(e.name) && e.size < 40000),
     read: async (id) => (await call(`2.0/files/${encodeURIComponent(id)}/content`)).text(),
+    addFolder: async (name) => {
+      const f = await call('2.0/folders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, parent: { id: String(jobsFolder) } }) });
+      return (await f.json()).id;
+    },
     add: async (job, name, text) => {
       const f = new FormData();
       f.append('attributes', JSON.stringify({ name, parent: { id: String(job) } })); // must come before the file

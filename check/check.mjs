@@ -69,16 +69,41 @@ export function trust(ans, ask, work) {
     return [{ kind: 'point', name: short(String(i.name || i.asked)).slice(0, 90), line: i.asked, status, why: status === 'done' ? `You wrote ${quote(i.found.trim())}` : status === 'missing' ? String(i.why || 'I could not find this.').slice(0, 140) : 'I am not sure about this one. Have a look yourself.' }];
   });
 }
+// A line that only says what the job is ("Write a short cover note"), not something to tick off.
+const JOB = /^(?:(?:please )?(?:make|write|create|design|record|build|draft|produce|film|shoot|prepare)\s+(?:us |me )?(?:a|an|about|the|your|our|one|some)\b|we\b|our\b|hi\b|hello\b|hey\b|dear\b|thanks\b|thank you\b)/i;
+// Parts of a draft still waiting for the person, written like [say where the stall is]. A markdown link is not a gap.
+const GAP = /\[(?=[^\]\n]*[a-z][^\]\n]* )[^\]\n]{4,200}\](?!\()/gi;
+export const gaps = (t) => t.match(GAP) || [];
+// The to-do list, before there is any work to check.
+export function list(ask, now, askedAt = now) {
+  const { rules: rs, rest } = rules(ask, askedAt);
+  return [...rs.map((r) => ({ kind: r.kind, name: r.name, status: 'todo', why: r.kind === 'deadline' ? test(r, '', now).why : '', ...(r.when && { when: r.when.toISOString() }) })), ...rest.filter((l) => !JOB.test(l)).map((l) => ({ kind: 'point', name: short(l).slice(0, 90), status: 'todo', why: '' }))];
+}
+// A first draft. The model's version is only used if it brings in no number, link or name tag that the request does not have.
+export async function start({ ask, now, model }) {
+  if (model) { const t = await model({ ask }).catch(() => null); if (typeof t === 'string' && honest(t, ask)) return { text: t.trim(), by: 'model' }; }
+  const { rules: rs, rest } = rules(ask, now), of = (k) => rs.filter((r) => r.kind === k), job = rest.find((l) => JOB.test(l) && !/^(we|our|hi|hello|hey|dear|thanks|thank)\b/i.test(l));
+  const lower = (l) => { const x = l.trim().replace(/[.;:]+$/, ''); return x[0].toLowerCase() + x.slice(1); };
+  const parts = [`[Start here: ${job ? lower(job) : 'say what this is about'}.]`, ...of('wording').map((r) => `[Write a sentence around these words:] ${r.need}`), ...of('point').map((r) => `[${short(r.line)}.]`), ...rest.filter((l) => !JOB.test(l)).map((l) => `[${short(l).slice(0, 180)}.]`), ...(of('link').length ? ['[Add your link here.]'] : []), [...of('tag'), ...of('hashtag')].map((r) => r.need).join(' ')];
+  return { text: parts.filter(Boolean).join('\n\n'), by: 'outline' };
+}
+export function honest(t, ask) {
+  if (t.trim().length < 20 || t.length > 12000) return false;
+  const own = t.replace(GAP, ' '), known = clean(ask), all = (re) => own.match(re) || [];
+  return [...all(/https?:\/\/\S+|\b[\w-]+\.(?:com|org|net|io|app|dev|co)\b/gi), ...all(/[@#][\p{L}\p{N}_]+/gu), ...all(/\d+(?:[.,:]\d+)*/g)].every((x) => known.includes(clean(x)));
+}
 // `askedAt` is when the request was written, so "by Friday" keeps meaning that Friday.
 export async function check({ ask, work, now, askedAt = now, model, forgets = {} }) {
-  const { rules: rs, rest } = rules(ask, askedAt); const items = rs.map((r) => ({ ...r, ...test(r, work, now) })); let ans = null, usedModel = false;
+  const { rules: rs, rest } = rules(ask, askedAt), holes = gaps(work).length, full = work; if (holes) work = work.replace(GAP, ' '); // what is still a gap does not count as written
+  const items = rs.map((r) => ({ ...r, ...test(r, work, now) })); let ans = null, usedModel = false;
   const open = [...rest, ...items.filter((i) => i.kind === 'point' && i.status !== 'done').map((i) => i.line)];
   if (model && (open.length || items.some((i) => i.status === 'missing'))) { ans = await model({ ask, work, open, missing: items.filter((i) => i.status === 'missing' && i.kind !== 'deadline').map((i) => i.name) }).catch(() => null); usedModel = !!ans; }
   const read = trust(ans, open.join('\n'), work);
   for (const r of read) { const i = items.findIndex((x) => x.kind === 'point' && x.line.includes(r.line.trim())); if (i >= 0) items[i] = { ...items[i], status: r.status, why: r.why }; else items.push(r); }
-  if (!usedModel) for (const line of rest) if (!/^(make|create|design|record|build|draft|produce|we|our|hi|hello|thanks)\b/i.test(line)) items.push({ kind: 'point', name: short(line).slice(0, 90), line, status: 'unsure', why: 'I cannot judge this one. Have a look yourself.' });
+  if (!usedModel) for (const line of rest) if (!JOB.test(line)) items.push({ kind: 'point', name: short(line).slice(0, 90), line, status: 'unsure', why: 'I cannot judge this one. Have a look yourself.' });
+  if (holes) items.push({ kind: 'gaps', name: 'Fill in the gaps', status: 'missing', why: `${holes} ${holes === 1 ? 'gap' : 'gaps'} left in [brackets].` });
   const rank = { missing: 0, unsure: 1, done: 2 }; items.sort((a, b) => rank[a.status] - rank[b.status] || (forgets[b.kind] || 0) - (forgets[a.kind] || 0));
-  return { items: items.map(({ kind, name, status, why, when }) => ({ kind, name, status, why, ...(when && { when: when.toISOString() }) })), fix: fix(items, work, now, ans?.fixed), usedModel, empty: !items.length };
+  return { items: items.map(({ kind, name, status, why, when }) => ({ kind, name, status, why, ...(when && { when: when.toISOString() }) })), fix: holes ? null : fix(items, full, now, ans?.fixed), usedModel, empty: !items.length };
 }
 // A fix may only add what was missing. Anything that breaks a rule, or rewrites the person's words, is thrown away.
 export function fix(items, work, now, suggestion) {

@@ -1,7 +1,8 @@
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { timingSafeEqual, createHash } from 'node:crypto';
-import { check } from './check/check.mjs'; import { fresh, sweep, use, view, wall } from './agent/jobs.mjs'; import { samples } from './samples.mjs'; import { box, brain, config, db, zone } from './setup.mjs';
+import { check, start } from './check/check.mjs'; import { addJob, fresh, saveDraft, startJob, sweep, use, view, wall } from './agent/jobs.mjs'; import { samples } from './samples.mjs'; import { box, brain, config, db, zone } from './setup.mjs';
 const KEY = config.ownerKey || '', REPO = /^https:\/\/github\.com\/[\w./-]+$/.test(config.repo || '') ? config.repo : 'https://github.com/Boluson-sei/amiss';
 const page = (await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('__REPO__', REPO);
+const checker = await readFile(new URL('./check/check.mjs', import.meta.url));
 const h = (s) => createHash('sha256').update(s).digest(), same = (a, b) => timingSafeEqual(h(a), h(b));
 const owner = (req) => KEY.length >= 16 && same((req.headers.cookie || '').match(/(?:^|; )amiss=([^;]+)/)?.[1] || '', KEY);
 const body = async (req) => { let s = ''; for await (const c of req) { s += c; if (s.length > 30000) throw Object.assign(new Error('Too long.'), { code: 413 }); } return s ? JSON.parse(s) : {}; };
@@ -24,9 +25,16 @@ const routes = {
     const now = clock(b);
     return check({ ask, work, now, model: brain && (async (a) => (spare() ? brain(a) : null)) });
   },
+  'POST /api/start': async (_, b) => { const ask = String(b?.ask ?? '').trim(); if (!ask) throw bad('Paste what they asked for first.'); if (ask.length > 6000) throw bad('That is too long for this page.', 413); return start({ ask, now: clock(b), model: brain && spare() ? brain.start : null }); },
   'POST /api/example': async (_, b) => example(clock(b)),
   'GET /api/me': async (req) => { need(req); return mine(); },
   'POST /api/me/look': async (req) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); await look(); return mine(); },
+  'POST /api/me/add': async (req, b) => {
+    need(req); if (!box) throw bad('Box is not connected yet.', 409); const ask = String(b?.ask ?? '').trim(); if (!ask) throw bad('Paste what they asked for first.'); if (ask.length > 12000) throw bad('That is too long.', 413);
+    const r = await addJob({ box, name: b.name, ask }); if (r.taken) throw bad(`You already have a job called "${r.taken}". Give this one another name.`, 409); if (running) await running; await look(); return { ...await mine(), added: r.id };
+  },
+  'POST /api/me/start': async (req, b) => { need(req); const r = await startJob({ db, id: String(b?.id), now: wall(zone), brain }); if (!r) throw bad('I could not find that job.', 404); return r; },
+  'POST /api/me/draft': async (req, b) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); const text = String(b?.text ?? '').trim(); if (!text) throw bad('Write something first.'); if (!(await saveDraft({ box, db, id: String(b?.id), text, now: wall(zone) }))) throw bad('I could not find that job.', 404); if (running) await running; await look(); return mine(); },
   'POST /api/me/use': async (req, b) => { need(req); if (!box) throw bad('Box is not connected yet.', 409); if (running) await running; if (!(await use({ box, db, id: String(b?.id) }))) throw bad('There is no fixed version for this job.', 404); await look(); return mine(); },
 };
 function need(req) { if (!owner(req)) throw Object.assign(new Error('This page belongs to someone else.'), { code: 401 }); }
@@ -37,6 +45,7 @@ export const server = createServer(async (req, res) => {
   try {
     if (u.pathname === '/me' && u.searchParams.has('key')) { if (KEY.length < 16 || !same(u.searchParams.get('key'), KEY)) return json(401, { error: 'Wrong key.' }); res.writeHead(303, { location: '/me', 'set-cookie': `amiss=${KEY}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000` }); return res.end(); }
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/me')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(page); }
+    if (req.method === 'GET' && u.pathname === '/check.mjs') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(checker); } // the page ticks things off while you type, with the same code
     const f = routes[`${req.method} ${u.pathname}`]; if (!f) return json(404, { error: 'Nothing here.' });
     if (req.method === 'POST' && !/^application\/json/.test(req.headers['content-type'] || '')) return json(415, { error: 'Send JSON.' });
     json(200, await f(req, req.method === 'POST' ? await body(req) : null));
